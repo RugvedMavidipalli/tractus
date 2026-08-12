@@ -8,7 +8,6 @@ import * as api from '@/lib/api-client';
 import type { SessionSummary } from '@/lib/api-client';
 
 const uid = () => crypto.randomUUID();
-const validViews: DynamicView[] = ['chat', 'glossary', 'code', 'timeline'];
 
 // Best-effort write-through to the backend. Local state is already updated
 // synchronously by the caller, so failures here are logged, not surfaced —
@@ -17,18 +16,18 @@ function persistPatch(id: string, patch: api.BranchPatch) {
   void api.patchBranchApi(id, patch).catch(err => console.error(`Failed to save branch ${id}`, err));
 }
 
-async function refineView(id: string, excerpt: string) {
+async function refineConcept(id: string, excerpt: string) {
   try {
     const res = await fetch('/api/classify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: excerpt }) });
     if (!res.ok) return;
     const data: unknown = await res.json().catch(() => null);
     if (!data || typeof data !== 'object') return;
-    const view = (data as { view?: unknown }).view;
-    if (typeof view !== 'string' || !validViews.includes(view as DynamicView)) return;
+    const concept = (data as { concept?: unknown }).concept;
+    if (typeof concept !== 'string' || !concept.trim()) return;
     const current = useTreeStore.getState().nodes[id];
-    if (current && current.view !== view) useTreeStore.getState().setView(id, view as DynamicView);
+    if (current) useTreeStore.getState().setConcept(id, concept.trim());
   } catch {
-    // network error or timeout — keep the regex-based default
+    // network error, timeout, or no AI_API_KEY configured — leave concept null
   }
 }
 
@@ -50,6 +49,7 @@ interface TreeState extends ChatTree {
   replaceMessages(id: string, messages: ChatMessage[]): void;
   createBranch(parentId: string, excerpt: string): string;
   setView(id: string, view: DynamicView): void;
+  setConcept(id: string, concept: string | null): void;
   updateNode(id: string, patch: Partial<Pick<ChatNode, 'title' | 'position' | 'tags'>>): void;
   connectNodes(source: string, target: string): void;
   disconnectNodes(source: string, target: string): void;
@@ -118,16 +118,20 @@ export const useTreeStore = create<TreeState>()((set, get) => ({
     const title = excerpt.trim().replace(/\s+/g, ' ').slice(0, 42) || 'New branch';
     const position = { x: (parent.position?.x ?? 0) + 300, y: (parent.position?.y ?? 0) + parent.children.length * 130 };
     const view = classifyText(excerpt);
-    const node: ChatNode = { id, parentId, title, excerpt, messages: [], children: [], view, createdAt: t, updatedAt: t, position, blocks: [], tags: [], links: [], sources: [], highlights: [] };
+    const node: ChatNode = { id, parentId, title, excerpt, concept: null, messages: [], children: [], view, createdAt: t, updatedAt: t, position, blocks: [], tags: [], links: [], sources: [], highlights: [] };
     set(s => ({ activeId: id, nodes: { ...s.nodes, [id]: node, [parentId]: { ...parent, children: [...parent.children, id], updatedAt: t } } }));
     const sessionId = get().sessionId;
     if (sessionId) void api.createBranchApi(sessionId, { id, parentId, title, excerpt, view, position }).catch(err => console.error(`Failed to save branch ${id}`, err));
-    void refineView(id, excerpt);
+    void refineConcept(id, excerpt);
     return id;
   },
   setView: (id, view) => {
     set(s => ({ nodes: { ...s.nodes, [id]: { ...s.nodes[id], view } } }));
     persistPatch(id, { view });
+  },
+  setConcept: (id, concept) => {
+    set(s => ({ nodes: { ...s.nodes, [id]: { ...s.nodes[id], concept } } }));
+    persistPatch(id, { concept });
   },
   updateNode: (id, patch) => {
     set(s => ({ nodes: { ...s.nodes, [id]: { ...s.nodes[id], ...patch, updatedAt: Date.now() } } }));

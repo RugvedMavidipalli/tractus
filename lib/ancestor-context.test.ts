@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';import {buildAncestorContext} from './ancestor-context';import type {ChatNode} from './types';
 const msg=(role:'user'|'assistant',content:string)=>({id:crypto.randomUUID(),role,content,createdAt:0});
-const node=(id:string,parentId:string|null,extra:Partial<ChatNode> = {}):ChatNode=>({id,parentId,title:id,view:'chat',messages:[],children:[],createdAt:0,updatedAt:0,...extra});
+const node=(id:string,parentId:string|null,extra:Partial<ChatNode> = {}):ChatNode=>({id,parentId,title:id,view:'chat',concept:null,messages:[],children:[],createdAt:0,updatedAt:0,...extra});
 describe('buildAncestorContext',()=>{
   it('returns empty string at the root',()=>{expect(buildAncestorContext({},null)).toBe('')});
   it('walks the full parent chain in chronological order',()=>{
