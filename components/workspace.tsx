@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useMemo,useState} from 'react';
-import {ChevronRight,GitFork,Maximize2,Network,PanelRightClose,RotateCcw,X} from 'lucide-react';
+import {ChevronRight,GitFork,GraduationCap,Maximize2,Network,PanelRightClose,RotateCcw,X} from 'lucide-react';
 import Box from '@mui/material/Box'; import Stack from '@mui/material/Stack'; import Button from '@mui/material/Button'; import IconButton from '@mui/material/IconButton'; import Typography from '@mui/material/Typography'; import Breadcrumbs from '@mui/material/Breadcrumbs'; import Link from '@mui/material/Link'; import List from '@mui/material/List'; import ListItemButton from '@mui/material/ListItemButton'; import Tabs from '@mui/material/Tabs'; import Tab from '@mui/material/Tab'; import Dialog from '@mui/material/Dialog'; import Drawer from '@mui/material/Drawer';
 import {useTreeStore} from '@/store/tree-store'; import {ChatPanel} from './chat-panel'; import {GlossaryView,CodeView,TimelineView} from './dynamic-views'; import {KnowledgeGraph} from './knowledge-graph'; import {ThemeToggle} from './theme-toggle'; import type {ChatNode,DynamicView} from '@/lib/types';
 import {KnowledgePanel} from './knowledge-panel';
@@ -45,6 +45,7 @@ export function Workspace(){
         <Stack direction="row" spacing={1} sx={{alignItems:'center'}}>
           <ThemeToggle/>
           <IconButton size="small" onClick={()=>setInspector(v=>!v)} aria-label="Toggle inspector" sx={{display:{xs:'none',xl:'inline-flex'}}}><PanelRightClose size={16}/></IconButton>
+          <Button variant={store.tutorMode?'contained':'outlined'} size="small" startIcon={<GraduationCap size={14}/>} onClick={()=>store.toggleTutorMode()} aria-pressed={store.tutorMode} aria-label="Toggle tutor mode"><Box sx={{display:{xs:'none',sm:'inline'}}}>Tutor</Box></Button>
           <Button variant="outlined" size="small" startIcon={<Network size={14}/>} onClick={()=>setGraph(true)}><Box sx={{display:{xs:'none',sm:'inline'}}}>Map</Box></Button>
         </Stack>
       </Stack>
