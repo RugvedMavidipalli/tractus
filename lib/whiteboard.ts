@@ -1,5 +1,5 @@
 import type { Edge, Node, XYPosition } from '@xyflow/react';
-import type { ChatTree, DynamicView } from './types';
+import type { ChatNode, ChatTree, DynamicView } from './types';
 import { graphTransformer } from './graph-transformer';
 
 export interface BoardEdge { id:string; source:string; target:string; kind:'tree'|'link' }
@@ -25,3 +25,10 @@ export function visibleEdges(tree:ChatTree,links:BoardEdge[]=linkEdges(tree)):Ed
 }
 
 export const categoryColor:Record<DynamicView,string>={chat:'#6366f1',glossary:'#d97706',code:'#7c3aed',timeline:'#e11d48'};
+
+export function removeSubtree(tree:ChatTree,ids:string[]):Record<string,ChatNode>{
+  const remove=new Set<string>();
+  const collect=(id:string)=>{if(id===tree.rootId||remove.has(id)||!tree.nodes[id])return;remove.add(id);tree.nodes[id].children.forEach(collect)};
+  ids.forEach(collect);
+  return Object.fromEntries(Object.entries(tree.nodes).filter(([id])=>!remove.has(id)).map(([id,n])=>[id,{...n,children:n.children.filter(c=>!remove.has(c)),links:(n.links??[]).filter(c=>!remove.has(c))}]));
+}

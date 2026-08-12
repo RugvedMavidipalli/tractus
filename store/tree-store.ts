@@ -4,6 +4,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import type { ChatMessage, ChatNode, ChatTree, DynamicView, NoteBlock, SourceMetadata } from '@/lib/types';
 import { classifyText } from '@/lib/classify';
 import { localDateKey, normalizeTag, parseWikiLinks } from '@/lib/knowledge';
+import { removeSubtree } from '@/lib/whiteboard';
 
 const now = Date.now();
 const root: ChatNode = { id:'root', parentId:null, title:'The shape of knowledge', view:'chat', createdAt:now, updatedAt:now, children:['systems'], messages:[
@@ -24,7 +25,7 @@ export const useTreeStore = create<TreeState>()(persist((set,get)=>({
   updateNode:(id,patch)=>set(s=>({nodes:{...s.nodes,[id]:{...s.nodes[id],...patch,updatedAt:Date.now()}}})),
   connectNodes:(source,target)=>set(s=>source===target||(s.nodes[source].links??[]).includes(target)?s:{nodes:{...s.nodes,[source]:{...s.nodes[source],links:[...(s.nodes[source].links??[]),target],updatedAt:Date.now()}}}),
   disconnectNodes:(source,target)=>set(s=>({nodes:{...s.nodes,[source]:{...s.nodes[source],links:(s.nodes[source].links??[]).filter(id=>id!==target),updatedAt:Date.now()}}})),
-  removeNodes:(ids)=>set(s=>{const remove=new Set(ids.filter(id=>id!==s.rootId));const nodes=Object.fromEntries(Object.entries(s.nodes).filter(([id])=>!remove.has(id)).map(([id,n])=>[id,{...n,children:n.children.filter(c=>!remove.has(c)),links:(n.links??[]).filter(c=>!remove.has(c))}]));return{nodes,activeId:remove.has(s.activeId)?s.rootId:s.activeId}}),
+  removeNodes:(ids)=>set(s=>{const nodes=removeSubtree({rootId:s.rootId,nodes:s.nodes},ids);return{nodes,activeId:nodes[s.activeId]?s.activeId:s.rootId}}),
   updateBlocks:(id,blocks)=>set(s=>({nodes:{...s.nodes,[id]:{...s.nodes[id],blocks,links:[...new Set(blocks.flatMap(b=>parseWikiLinks(b.content)).map(title=>Object.values(s.nodes).find(n=>n.title.toLocaleLowerCase()===title.toLocaleLowerCase())?.id).filter((v):v is string=>Boolean(v)))],updatedAt:Date.now()}}})),
   setTags:(id,tags)=>set(s=>({nodes:{...s.nodes,[id]:{...s.nodes[id],tags:[...new Set(tags.map(normalizeTag).filter(Boolean))],updatedAt:Date.now()}}})),
   toggleFavorite:(id)=>set(s=>({nodes:{...s.nodes,[id]:{...s.nodes[id],favorite:!s.nodes[id].favorite}}})),
