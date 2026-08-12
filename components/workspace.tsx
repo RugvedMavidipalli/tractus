@@ -1,10 +1,9 @@
 'use client';
 import {useEffect,useMemo,useState} from 'react';
 import {useRouter} from 'next/navigation';
-import {Brain,BookOpen,ChevronRight,GitFork,GraduationCap,ListChecks,LogOut,Maximize2,Network,PanelRightClose,Plus,RotateCcw,Trash2,X} from 'lucide-react';
-import Box from '@mui/material/Box'; import Stack from '@mui/material/Stack'; import Button from '@mui/material/Button'; import Badge from '@mui/material/Badge'; import IconButton from '@mui/material/IconButton'; import Typography from '@mui/material/Typography'; import Breadcrumbs from '@mui/material/Breadcrumbs'; import Link from '@mui/material/Link'; import List from '@mui/material/List'; import ListItemButton from '@mui/material/ListItemButton'; import Tabs from '@mui/material/Tabs'; import Tab from '@mui/material/Tab'; import Dialog from '@mui/material/Dialog'; import Drawer from '@mui/material/Drawer'; import Select from '@mui/material/Select'; import MenuItem from '@mui/material/MenuItem';
-import {useTreeStore} from '@/store/tree-store'; import {logoutApi} from '@/lib/api-client'; import {useReviewCardStore,dueCards} from '@/store/review-store'; import {ChatPanel} from './chat-panel'; import {GlossaryView,CodeView,TimelineView} from './dynamic-views'; import {KnowledgeGraph} from './knowledge-graph'; import {ReviewPanel} from './review-panel'; import {ReviewSession} from './review-session'; import {SyllabusPanel} from './syllabus-panel'; import {ThemeToggle} from './theme-toggle'; import type {ChatNode,DynamicView} from '@/lib/types';
-import {KnowledgePanel} from './knowledge-panel';
+import {Brain,BookOpen,ChevronRight,GitFork,LogOut,Maximize2,PanelRightClose,Plus,RotateCcw,Trash2,X} from 'lucide-react';
+import Box from '@mui/material/Box'; import Stack from '@mui/material/Stack'; import Button from '@mui/material/Button'; import Badge from '@mui/material/Badge'; import IconButton from '@mui/material/IconButton'; import Typography from '@mui/material/Typography'; import Breadcrumbs from '@mui/material/Breadcrumbs'; import Link from '@mui/material/Link'; import List from '@mui/material/List'; import ListItemButton from '@mui/material/ListItemButton'; import Drawer from '@mui/material/Drawer'; import Select from '@mui/material/Select'; import MenuItem from '@mui/material/MenuItem';
+import {useTreeStore} from '@/store/tree-store'; import {logoutApi} from '@/lib/api-client'; import {useReviewCardStore,dueCards} from '@/store/review-store'; import {ChatPanel} from './chat-panel'; import {ReviewCardButton} from './review-card-button'; import {ReviewSession} from './review-session'; import {SyllabusPanel} from './syllabus-panel'; import {ThemeToggle} from './theme-toggle'; import type {ChatNode} from '@/lib/types';
 
 interface Crumb{id:string;title:string}
 function chainOf(node:ChatNode|undefined,nodes:Record<string,ChatNode>):Crumb[]{const chain:Crumb[]=[];let n=node;while(n){chain.unshift({id:n.id,title:n.title});n=n.parentId?nodes[n.parentId]:undefined}return chain}
@@ -14,13 +13,11 @@ export function Workspace(){
   const router=useRouter();
   const reviewCards=useReviewCardStore(s=>s.cards);
   const rateReviewCard=useReviewCardStore(s=>s.rate);
-  const [graph,setGraph]=useState(false);
-  const [review,setReview]=useState(false);
-  const [reviewSession,setReviewSession]=useState(false);
   const [syllabus,setSyllabus]=useState(false);
   const [inspector,setInspector]=useState(true);
   const [mainId,setMainId]=useState(store.activeId);
   const [panelId,setPanelId]=useState<string|null>(null);
+  const [reviewSession,setReviewSession]=useState(false);
   const [syncedHydration,setSyncedHydration]=useState(false);
   useEffect(()=>{void useTreeStore.getState().init();useReviewCardStore.persist.rehydrate()},[]);
   const due=useMemo(()=>dueCards(reviewCards),[reviewCards]);
@@ -43,7 +40,6 @@ export function Workspace(){
   const dismissPanel=()=>{setPanelId(null);store.setActive(mainId)};
 
   if(!node)return null;
-  const View=node.view==='glossary'?GlossaryView:node.view==='code'?CodeView:node.view==='timeline'?TimelineView:null;
 
   return <Box sx={{height:'100dvh',overflow:'hidden',bgcolor:'background.default',p:{xs:0,sm:2}}}>
     <Box sx={{display:'flex',height:'100%',flexDirection:'column',overflow:'hidden',bgcolor:'background.paper',border:{sm:1},borderColor:'divider',borderRadius:{sm:4},boxShadow:{sm:1}}}>
@@ -61,12 +57,9 @@ export function Workspace(){
         <Stack direction="row" spacing={1} sx={{alignItems:'center'}}>
           <ThemeToggle/>
           <IconButton size="small" onClick={()=>setInspector(v=>!v)} aria-label="Toggle inspector" sx={{display:{xs:'none',xl:'inline-flex'}}}><PanelRightClose size={16}/></IconButton>
-          <Button variant={store.tutorMode?'contained':'outlined'} size="small" startIcon={<GraduationCap size={14}/>} onClick={()=>store.toggleTutorMode()} aria-pressed={store.tutorMode} aria-label="Toggle tutor mode"><Box sx={{display:{xs:'none',sm:'inline'}}}>Tutor</Box></Button>
           <Badge badgeContent={due.length} color="primary" max={99} overlap="circular" sx={{'& .MuiBadge-badge':{right:6,top:4}}}>
             <Button variant="outlined" size="small" startIcon={<Brain size={14}/>} onClick={()=>setReviewSession(true)} disabled={due.length===0} aria-label={`${due.length} concepts due for review`}><Box sx={{display:{xs:'none',sm:'inline'}}}>Due</Box></Button>
           </Badge>
-          <Button variant="outlined" size="small" startIcon={<ListChecks size={14}/>} onClick={()=>setReview(true)}><Box sx={{display:{xs:'none',sm:'inline'}}}>Review</Box></Button>
-          <Button variant="outlined" size="small" startIcon={<Network size={14}/>} onClick={()=>setGraph(true)}><Box sx={{display:{xs:'none',sm:'inline'}}}>Map</Box></Button>
           <Button variant="outlined" size="small" startIcon={<BookOpen size={14}/>} onClick={()=>setSyllabus(true)}><Box sx={{display:{xs:'none',sm:'inline'}}}>Syllabus</Box></Button>
           <IconButton size="small" onClick={logout} aria-label="Log out" title="Log out"><LogOut size={16}/></IconButton>
         </Stack>
@@ -91,26 +84,11 @@ export function Workspace(){
             <Typography variant="h5" sx={{fontWeight:700,mt:.5,lineHeight:1.25}}>{node.title}</Typography>
             {node.excerpt&&<Box sx={{mt:2,borderRadius:2,border:1,borderColor:'divider',bgcolor:'background.paper',p:2}}><Typography variant="body2" color="text.secondary" sx={{fontStyle:'italic'}}>&ldquo;{node.excerpt}&rdquo;</Typography></Box>}
           </Box>
-          <Tabs value={node.view} onChange={(_,v)=>store.setView(node.id,v)} variant="fullWidth" sx={{mb:3,minHeight:36,borderRadius:2,bgcolor:'action.hover','& .MuiTabs-indicator':{display:'none'}}}>
-            {(['chat','glossary','code','timeline'] as DynamicView[]).map(v=><Tab key={v} value={v} label={v} sx={{minHeight:36,fontSize:'0.7rem',textTransform:'uppercase',fontWeight:600,borderRadius:1.5,'&.Mui-selected':{bgcolor:'background.paper'}}}/>)}
-          </Tabs>
-          {View&&<Box sx={{mb:3}}><View node={node}/></Box>}
-          <KnowledgePanel node={node}/>
+          <ReviewCardButton node={node}/>
         </Box>}
         {panelNode&&<BranchPanel node={panelNode} crumbs={panelCrumbs} onExpand={()=>goTo(panelNode.id)} onDismiss={dismissPanel} onBranch={setPanelId}/>}
       </Box>
     </Box>
-    <Dialog fullScreen open={graph} onClose={()=>setGraph(false)} aria-label="Knowledge map">
-      <Box sx={{position:'relative',height:'100%',bgcolor:'background.default'}}>
-        <Box sx={{position:'absolute',left:{xs:20,sm:32},top:{xs:20,sm:32},zIndex:10,borderRadius:3,border:1,borderColor:'divider',bgcolor:'background.paper',px:2.5,py:1.5,boxShadow:3}}>
-          <Typography variant="overline" color="primary" sx={{fontSize:'0.65rem',letterSpacing:'.1em'}}>Knowledge map</Typography>
-          <Typography variant="h6" sx={{fontWeight:700}}>Your branching atlas</Typography>
-        </Box>
-        <IconButton aria-label="Close knowledge map" onClick={()=>setGraph(false)} sx={{position:'absolute',right:{xs:20,sm:32},top:{xs:20,sm:32},zIndex:10,bgcolor:'background.paper',border:1,borderColor:'divider','&:hover':{bgcolor:'action.hover'}}}><X size={18}/></IconButton>
-        <KnowledgeGraph tree={{rootId:store.rootId,nodes:store.nodes}} onClose={()=>setGraph(false)} onSelect={id=>{goTo(id);setGraph(false)}}/>
-      </Box>
-    </Dialog>
-    {review&&<ReviewPanel tree={{rootId:store.rootId,nodes:store.nodes}} onClose={()=>setReview(false)} onSelect={id=>{goTo(id);setReview(false)}}/>}
     {reviewSession&&<ReviewSession cards={due} onRate={rateReviewCard} onClose={()=>setReviewSession(false)}/>}
     {syllabus&&<SyllabusPanel onClose={()=>setSyllabus(false)}/>}
   </Box>;
