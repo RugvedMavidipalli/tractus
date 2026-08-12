@@ -1,0 +1,4 @@
+'use client';
+import { useEffect,useState } from 'react';
+export interface TextSelection{text:string;x:number;y:number}
+export function useTextSelection(ref:React.RefObject<HTMLElement|null>){const [selection,setSelection]=useState<TextSelection|null>(null);useEffect(()=>{const update=()=>{const s=window.getSelection();if(!s||s.isCollapsed||!s.rangeCount||!ref.current?.contains(s.anchorNode)){setSelection(null);return}const text=s.toString().trim();if(text.length<2){setSelection(null);return}const r=s.getRangeAt(0).getBoundingClientRect();setSelection({text,x:r.left+r.width/2,y:r.top-10})};document.addEventListener('selectionchange',update);return()=>document.removeEventListener('selectionchange',update)},[ref]);return {selection,clear:()=>{window.getSelection()?.removeAllRanges();setSelection(null)}}}
