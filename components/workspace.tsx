@@ -1,8 +1,8 @@
 'use client';
 import {useEffect,useMemo,useState} from 'react';
-import {ChevronRight,GitFork,GraduationCap,Maximize2,Network,PanelRightClose,RotateCcw,X} from 'lucide-react';
+import {ChevronRight,GitFork,GraduationCap,ListChecks,Maximize2,Network,PanelRightClose,RotateCcw,X} from 'lucide-react';
 import Box from '@mui/material/Box'; import Stack from '@mui/material/Stack'; import Button from '@mui/material/Button'; import IconButton from '@mui/material/IconButton'; import Typography from '@mui/material/Typography'; import Breadcrumbs from '@mui/material/Breadcrumbs'; import Link from '@mui/material/Link'; import List from '@mui/material/List'; import ListItemButton from '@mui/material/ListItemButton'; import Tabs from '@mui/material/Tabs'; import Tab from '@mui/material/Tab'; import Dialog from '@mui/material/Dialog'; import Drawer from '@mui/material/Drawer';
-import {useTreeStore} from '@/store/tree-store'; import {ChatPanel} from './chat-panel'; import {GlossaryView,CodeView,TimelineView} from './dynamic-views'; import {KnowledgeGraph} from './knowledge-graph'; import {ThemeToggle} from './theme-toggle'; import type {ChatNode,DynamicView} from '@/lib/types';
+import {useTreeStore} from '@/store/tree-store'; import {ChatPanel} from './chat-panel'; import {GlossaryView,CodeView,TimelineView} from './dynamic-views'; import {KnowledgeGraph} from './knowledge-graph'; import {ReviewPanel} from './review-panel'; import {ThemeToggle} from './theme-toggle'; import type {ChatNode,DynamicView} from '@/lib/types';
 import {KnowledgePanel} from './knowledge-panel';
 
 interface Crumb{id:string;title:string}
@@ -11,6 +11,7 @@ function chainOf(node:ChatNode|undefined,nodes:Record<string,ChatNode>):Crumb[]{
 export function Workspace(){
   const store=useTreeStore();
   const [graph,setGraph]=useState(false);
+  const [review,setReview]=useState(false);
   const [inspector,setInspector]=useState(true);
   const [mainId,setMainId]=useState(store.activeId);
   const [panelId,setPanelId]=useState<string|null>(null);
@@ -46,6 +47,7 @@ export function Workspace(){
           <ThemeToggle/>
           <IconButton size="small" onClick={()=>setInspector(v=>!v)} aria-label="Toggle inspector" sx={{display:{xs:'none',xl:'inline-flex'}}}><PanelRightClose size={16}/></IconButton>
           <Button variant={store.tutorMode?'contained':'outlined'} size="small" startIcon={<GraduationCap size={14}/>} onClick={()=>store.toggleTutorMode()} aria-pressed={store.tutorMode} aria-label="Toggle tutor mode"><Box sx={{display:{xs:'none',sm:'inline'}}}>Tutor</Box></Button>
+          <Button variant="outlined" size="small" startIcon={<ListChecks size={14}/>} onClick={()=>setReview(true)}><Box sx={{display:{xs:'none',sm:'inline'}}}>Review</Box></Button>
           <Button variant="outlined" size="small" startIcon={<Network size={14}/>} onClick={()=>setGraph(true)}><Box sx={{display:{xs:'none',sm:'inline'}}}>Map</Box></Button>
         </Stack>
       </Stack>
@@ -81,6 +83,7 @@ export function Workspace(){
         <KnowledgeGraph tree={{rootId:store.rootId,nodes:store.nodes}} onClose={()=>setGraph(false)} onSelect={id=>{goTo(id);setGraph(false)}}/>
       </Box>
     </Dialog>
+    {review&&<ReviewPanel tree={{rootId:store.rootId,nodes:store.nodes}} onClose={()=>setReview(false)} onSelect={id=>{goTo(id);setReview(false)}}/>}
   </Box>;
 }
 
