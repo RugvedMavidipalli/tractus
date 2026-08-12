@@ -14,12 +14,27 @@ const systems: ChatNode = {id:'systems',parentId:'root',title:'Feedback loops',e
 const initial: ChatTree = {rootId:'root',nodes:{root,systems}};
 interface TreeState extends ChatTree { activeId:string; hydrated:boolean; setHydrated(v:boolean):void; setActive(id:string):void; addMessage(id:string,message:ChatMessage):void; replaceMessages(id:string,messages:ChatMessage[]):void; createBranch(parentId:string,excerpt:string):string; setView(id:string,view:DynamicView):void; updateNode(id:string,patch:Partial<Pick<ChatNode,'title'|'position'|'tags'>>):void; connectNodes(source:string,target:string):void; disconnectNodes(source:string,target:string):void; removeNodes(ids:string[]):void; updateBlocks(id:string,blocks:NoteBlock[]):void; setTags(id:string,tags:string[]):void; toggleFavorite(id:string):void; togglePinned(id:string):void; setSources(id:string,sources:SourceMetadata[]):void; setLinks(id:string,links:string[]):void; getOrCreateDailyNote(date?:string):string; createInboxNote(title?:string):string; reset():void }
 const uid = () => crypto.randomUUID();
+const validViews: DynamicView[] = ['chat', 'glossary', 'code', 'timeline'];
+async function refineView(id: string, excerpt: string) {
+  try {
+    const res = await fetch('/api/classify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: excerpt }) });
+    if (!res.ok) return;
+    const data: unknown = await res.json().catch(() => null);
+    if (!data || typeof data !== 'object') return;
+    const view = (data as { view?: unknown }).view;
+    if (typeof view !== 'string' || !validViews.includes(view as DynamicView)) return;
+    const current = useTreeStore.getState().nodes[id];
+    if (current && current.view !== view) useTreeStore.getState().setView(id, view as DynamicView);
+  } catch {
+    // network error or timeout — keep the regex-based default
+  }
+}
 export const useTreeStore = create<TreeState>()(persist((set,get)=>({
   ...initial, activeId:'root', hydrated:false, setHydrated:(hydrated)=>set({hydrated}),
   setActive:(activeId)=>set({activeId}),
   addMessage:(id,message)=>set(s=>({nodes:{...s.nodes,[id]:{...s.nodes[id],messages:[...s.nodes[id].messages,message],updatedAt:Date.now()}}})),
   replaceMessages:(id,messages)=>set(s=>({nodes:{...s.nodes,[id]:{...s.nodes[id],messages,updatedAt:Date.now()}}})),
-  createBranch:(parentId,excerpt)=>{ const id=uid(); const parent=get().nodes[parentId]; const t=Date.now(); const title=excerpt.trim().replace(/\s+/g,' ').slice(0,42) || 'New branch'; const position={x:(parent.position?.x??0)+300,y:(parent.position?.y??0)+parent.children.length*130}; const node:ChatNode={id,parentId,title,excerpt,messages:[],children:[],view:classifyText(excerpt),createdAt:t,updatedAt:t,position,blocks:[],tags:[],links:[],sources:[],highlights:[]}; set(s=>({activeId:id,nodes:{...s.nodes,[id]:node,[parentId]:{...parent,children:[...parent.children,id],updatedAt:t}}})); return id; },
+  createBranch:(parentId,excerpt)=>{ const id=uid(); const parent=get().nodes[parentId]; const t=Date.now(); const title=excerpt.trim().replace(/\s+/g,' ').slice(0,42) || 'New branch'; const position={x:(parent.position?.x??0)+300,y:(parent.position?.y??0)+parent.children.length*130}; const node:ChatNode={id,parentId,title,excerpt,messages:[],children:[],view:classifyText(excerpt),createdAt:t,updatedAt:t,position,blocks:[],tags:[],links:[],sources:[],highlights:[]}; set(s=>({activeId:id,nodes:{...s.nodes,[id]:node,[parentId]:{...parent,children:[...parent.children,id],updatedAt:t}}})); void refineView(id,excerpt); return id; },
   setView:(id,view)=>set(s=>({nodes:{...s.nodes,[id]:{...s.nodes[id],view}}})),
   updateNode:(id,patch)=>set(s=>({nodes:{...s.nodes,[id]:{...s.nodes[id],...patch,updatedAt:Date.now()}}})),
   connectNodes:(source,target)=>set(s=>source===target||(s.nodes[source].links??[]).includes(target)?s:{nodes:{...s.nodes,[source]:{...s.nodes[source],links:[...(s.nodes[source].links??[]),target],updatedAt:Date.now()}}}),
