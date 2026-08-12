@@ -8,7 +8,7 @@ const schema = z.object({ view: z.enum(['chat', 'glossary', 'code', 'timeline'])
 
 async function classifyWithLLM(text: string, key: string): Promise<DynamicView | null> {
   try {
-    const provider = createOpenAICompatible({ name: 'tractus-provider', apiKey: key, baseURL: process.env.AI_BASE_URL || 'https://api.openai.com/v1' });
+    const provider = createOpenAICompatible({ name: 'tractus-provider', apiKey: key, baseURL: process.env.AI_BASE_URL || 'https://api.openai.com/v1', supportsStructuredOutputs: true });
     const { object } = await generateObject({
       model: provider(process.env.AI_MODEL || process.env.OPENAI_MODEL || 'gpt-4o-mini'),
       schema,
