@@ -1,19 +1,24 @@
 'use client';
 import {useMemo,useState} from 'react';
-import {BookOpen,Check,Inbox,Link2,Pin,Plus,Search,Star,Trash2} from 'lucide-react';
+import {BookOpen,Brain,Check,Inbox,Link2,Pin,Plus,Search,Star,Trash2} from 'lucide-react';
 import Box from '@mui/material/Box'; import Stack from '@mui/material/Stack'; import Button from '@mui/material/Button'; import TextField from '@mui/material/TextField'; import InputAdornment from '@mui/material/InputAdornment'; import Typography from '@mui/material/Typography'; import Card from '@mui/material/Card'; import IconButton from '@mui/material/IconButton'; import Select from '@mui/material/Select'; import MenuItem from '@mui/material/MenuItem'; import Chip from '@mui/material/Chip';
 import {backlinksFor,searchNodes} from '@/lib/knowledge';
+import {nodeToReviewContent} from '@/lib/review-cards';
 import type {ChatNode,NoteBlock,NoteBlockType} from '@/lib/types';
 import {useTreeStore} from '@/store/tree-store';
+import {useReviewCardStore} from '@/store/review-store';
 
 const blockLabels:Record<NoteBlockType,string>={paragraph:'Text',heading:'Heading',checklist:'Checklist',code:'Code',quote:'Quote'};
 const Label=({children}:{children:React.ReactNode})=><Typography variant="overline" color="text.secondary" sx={{display:'block',mb:1,fontSize:'0.65rem',letterSpacing:'.08em'}}>{children}</Typography>;
-export function KnowledgePanel({node}:{node:ChatNode}){const store=useTreeStore();const [query,setQuery]=useState('');const results=useMemo(()=>searchNodes(store.nodes,query),[store.nodes,query]);const backlinks=useMemo(()=>backlinksFor(node,store.nodes),[node,store.nodes]);const blocks=node.blocks??[];const update=(id:string,patch:Partial<NoteBlock>)=>store.updateBlocks(node.id,blocks.map(b=>b.id===id?{...b,...patch}:b));const add=(type:NoteBlockType='paragraph')=>store.updateBlocks(node.id,[...blocks,{id:crypto.randomUUID(),type,content:''}]);
+export function KnowledgePanel({node}:{node:ChatNode}){const store=useTreeStore();const addReviewCard=useReviewCardStore(s=>s.addCard);const [query,setQuery]=useState('');const results=useMemo(()=>searchNodes(store.nodes,query),[store.nodes,query]);const backlinks=useMemo(()=>backlinksFor(node,store.nodes),[node,store.nodes]);const blocks=node.blocks??[];const update=(id:string,patch:Partial<NoteBlock>)=>store.updateBlocks(node.id,blocks.map(b=>b.id===id?{...b,...patch}:b));const add=(type:NoteBlockType='paragraph')=>store.updateBlocks(node.id,[...blocks,{id:crypto.randomUUID(),type,content:''}]);
+const [generating,setGenerating]=useState(false);const [cardError,setCardError]=useState<string|null>(null);
+const generateCard=async()=>{setGenerating(true);setCardError(null);try{const res=await fetch('/api/review-cards',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:nodeToReviewContent(node)})});const data:unknown=await res.json().catch(()=>null);const draft=data as {question?:unknown;answer?:unknown;error?:unknown};if(!res.ok||typeof draft?.question!=='string'||typeof draft?.answer!=='string'){setCardError(typeof draft?.error==='string'?draft.error:'Could not generate a card.');return}addReviewCard(node.id,{question:draft.question,answer:draft.answer})}catch{setCardError('Network error — try again.')}finally{setGenerating(false)}};
 return <Stack spacing={3}>
   <Stack direction="row" spacing={1}><Button fullWidth variant="outlined" startIcon={<BookOpen size={16}/>} onClick={()=>store.getOrCreateDailyNote()}>Today</Button><Button fullWidth variant="outlined" startIcon={<Inbox size={16}/>} onClick={()=>store.createInboxNote()}>Inbox</Button></Stack>
   <TextField fullWidth placeholder="Search notes…" value={query} onChange={e=>setQuery(e.target.value)} slotProps={{input:{startAdornment:<InputAdornment position="start"><Search size={16}/></InputAdornment>}}}/>
   {query&&<Stack spacing={.5}>{results.map(result=><Button key={result.id} onClick={()=>{store.setActive(result.id);setQuery('')}} sx={{justifyContent:'flex-start',textAlign:'left'}} startIcon={result.pinned?<Pin size={12}/>:undefined}><Typography noWrap variant="body2">{result.title}</Typography></Button>)}</Stack>}
   <Stack direction="row" spacing={1}><Button fullWidth variant="outlined" color={node.favorite?'primary':'inherit'} startIcon={<Star size={16} fill={node.favorite?'currentColor':'none'}/>} onClick={()=>store.toggleFavorite(node.id)}>Favorite</Button><Button fullWidth variant="outlined" color={node.pinned?'primary':'inherit'} startIcon={<Pin size={16} fill={node.pinned?'currentColor':'none'}/>} onClick={()=>store.togglePinned(node.id)}>Pin</Button></Stack>
+  <Box><Button fullWidth variant="outlined" startIcon={<Brain size={16}/>} onClick={generateCard} disabled={generating}>{generating?'Generating…':'Add to review queue'}</Button>{cardError&&<Typography variant="caption" color="error" sx={{display:'block',mt:.5}}>{cardError}</Typography>}</Box>
   <Box><Label>Tags</Label><TextField fullWidth value={(node.tags??[]).join(', ')} onChange={e=>store.setTags(node.id,e.target.value.split(','))} placeholder="research, systems"/></Box>
   <Box>
     <Stack direction="row" sx={{alignItems:'center',justifyContent:'space-between',mb:1}}>
