@@ -1,7 +1,9 @@
 @import "tailwindcss";
-:root{--ink:#171714;--paper:#f4f1e8;--line:#d8d2c2;--accent:#cf4f2c;--muted:#777266}
-*{box-sizing:border-box} body{margin:0;background:var(--paper);color:var(--ink);font-family:Arial,Helvetica,sans-serif} button,input,textarea{font:inherit}
-::selection{background:#f4b9a7;color:#24130e}.serif{font-family:Georgia,'Times New Roman',serif}
-.paper-grid{background-image:linear-gradient(#d8d2c235 1px,transparent 1px),linear-gradient(90deg,#d8d2c235 1px,transparent 1px);background-size:28px 28px}
-.fade-in{animation:fade .28s ease-out}@keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
-.prose-message p{margin:.4rem 0;line-height:1.7}.scrollbar::-webkit-scrollbar{width:6px}.scrollbar::-webkit-scrollbar-thumb{background:#c5beac;border-radius:8px}
+:root{--ink:#183029;--paper:#f7f6f0;--surface:#fffefa;--line:#dce1d9;--accent:#246b55;--accent-deep:#164839;--muted:#6e7a73}
+*{box-sizing:border-box}html{background:var(--paper)}body{margin:0;background:radial-gradient(circle at 90% -10%,#dcebe2 0,transparent 32rem),var(--paper);color:var(--ink);font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}button,input,textarea{font:inherit}button{cursor:pointer}
+::selection{background:#b9ddce;color:#102b22}.serif{font-family:Iowan Old Style,Baskerville,Georgia,'Times New Roman',serif;letter-spacing:-.025em}
+.paper-grid{background-image:linear-gradient(#dce1d955 1px,transparent 1px),linear-gradient(90deg,#dce1d955 1px,transparent 1px);background-size:32px 32px}
+.fade-in{animation:fade .32s cubic-bezier(.2,.8,.2,1)}@keyframes fade{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+.prose-message p{margin:.4rem 0;line-height:1.78}.scrollbar{scrollbar-color:#cbd4cc transparent;scrollbar-width:thin}.scrollbar::-webkit-scrollbar{width:6px}.scrollbar::-webkit-scrollbar-thumb{background:#cbd4cc;border-radius:8px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
