@@ -1,0 +1,2 @@
+import {describe,expect,it} from 'vitest'; import {classifyText} from './classify';
+describe('classifyText',()=>{it('uses deterministic intent priority',()=>{expect(classifyText('show TypeScript code timeline')).toBe('code')});it('recognizes structured lenses',()=>{expect(classifyText('define these terms')).toBe('glossary');expect(classifyText('create a historical timeline')).toBe('timeline')});it('falls back to chat',()=>expect(classifyText('why is the sky blue?')).toBe('chat'))});
