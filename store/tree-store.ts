@@ -1,8 +1,9 @@
 'use client';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import type { ChatMessage, ChatNode, ChatTree, DynamicView } from '@/lib/types';
+import type { ChatMessage, ChatNode, ChatTree, DynamicView, NoteBlock, SourceMetadata } from '@/lib/types';
 import { classifyText } from '@/lib/classify';
+import { localDateKey, normalizeTag, parseWikiLinks } from '@/lib/knowledge';
 
 const now = Date.now();
 const root: ChatNode = { id:'root', parentId:null, title:'The shape of knowledge', view:'chat', createdAt:now, updatedAt:now, children:['systems'], messages:[
@@ -11,7 +12,7 @@ const root: ChatNode = { id:'root', parentId:null, title:'The shape of knowledge
 ]};
 const systems: ChatNode = {id:'systems',parentId:'root',title:'Feedback loops',excerpt:'feedback loops',view:'timeline',createdAt:now+2,updatedAt:now+2,children:[],messages:[{id:'seed',role:'assistant',content:'A feedback loop returns part of a system’s output as input. Negative loops stabilize; positive loops amplify change.',createdAt:now+2}]};
 const initial: ChatTree = {rootId:'root',nodes:{root,systems}};
-interface TreeState extends ChatTree { activeId:string; hydrated:boolean; setHydrated(v:boolean):void; setActive(id:string):void; addMessage(id:string,message:ChatMessage):void; replaceMessages(id:string,messages:ChatMessage[]):void; createBranch(parentId:string,excerpt:string):string; setView(id:string,view:DynamicView):void; reset():void }
+interface TreeState extends ChatTree { activeId:string; hydrated:boolean; setHydrated(v:boolean):void; setActive(id:string):void; addMessage(id:string,message:ChatMessage):void; replaceMessages(id:string,messages:ChatMessage[]):void; createBranch(parentId:string,excerpt:string):string; setView(id:string,view:DynamicView):void; updateBlocks(id:string,blocks:NoteBlock[]):void; setTags(id:string,tags:string[]):void; toggleFavorite(id:string):void; togglePinned(id:string):void; setSources(id:string,sources:SourceMetadata[]):void; setLinks(id:string,links:string[]):void; getOrCreateDailyNote(date?:string):string; createInboxNote(title?:string):string; reset():void }
 const uid = () => crypto.randomUUID();
 export const useTreeStore = create<TreeState>()(persist((set,get)=>({
   ...initial, activeId:'root', hydrated:false, setHydrated:(hydrated)=>set({hydrated}),
@@ -19,5 +20,14 @@ export const useTreeStore = create<TreeState>()(persist((set,get)=>({
   addMessage:(id,message)=>set(s=>({nodes:{...s.nodes,[id]:{...s.nodes[id],messages:[...s.nodes[id].messages,message],updatedAt:Date.now()}}})),
   replaceMessages:(id,messages)=>set(s=>({nodes:{...s.nodes,[id]:{...s.nodes[id],messages,updatedAt:Date.now()}}})),
   createBranch:(parentId,excerpt)=>{ const id=uid(); const parent=get().nodes[parentId]; const t=Date.now(); const title=excerpt.trim().replace(/\s+/g,' ').slice(0,42) || 'New branch'; const node:ChatNode={id,parentId,title,excerpt,messages:[],children:[],view:classifyText(excerpt),createdAt:t,updatedAt:t}; set(s=>({activeId:id,nodes:{...s.nodes,[id]:node,[parentId]:{...parent,children:[...parent.children,id],updatedAt:t}}})); return id; },
-  setView:(id,view)=>set(s=>({nodes:{...s.nodes,[id]:{...s.nodes[id],view}}})), reset:()=>set({...initial,activeId:'root'})
-}),{name:'tractus-tree-v1',storage:createJSONStorage(()=>localStorage),partialize:({rootId,nodes,activeId})=>({rootId,nodes,activeId}),onRehydrateStorage:()=>state=>state?.setHydrated(true)}));
+  setView:(id,view)=>set(s=>({nodes:{...s.nodes,[id]:{...s.nodes[id],view}}})),
+  updateBlocks:(id,blocks)=>set(s=>({nodes:{...s.nodes,[id]:{...s.nodes[id],blocks,links:[...new Set(blocks.flatMap(b=>parseWikiLinks(b.content)).map(title=>Object.values(s.nodes).find(n=>n.title.toLocaleLowerCase()===title.toLocaleLowerCase())?.id).filter((v):v is string=>Boolean(v)))],updatedAt:Date.now()}}})),
+  setTags:(id,tags)=>set(s=>({nodes:{...s.nodes,[id]:{...s.nodes[id],tags:[...new Set(tags.map(normalizeTag).filter(Boolean))],updatedAt:Date.now()}}})),
+  toggleFavorite:(id)=>set(s=>({nodes:{...s.nodes,[id]:{...s.nodes[id],favorite:!s.nodes[id].favorite}}})),
+  togglePinned:(id)=>set(s=>({nodes:{...s.nodes,[id]:{...s.nodes[id],pinned:!s.nodes[id].pinned}}})),
+  setSources:(id,sources)=>set(s=>({nodes:{...s.nodes,[id]:{...s.nodes[id],sources,updatedAt:Date.now()}}})),
+  setLinks:(id,links)=>set(s=>({nodes:{...s.nodes,[id]:{...s.nodes[id],links:[...new Set(links.filter(link=>link!==id&&Boolean(s.nodes[link])))],updatedAt:Date.now()}}})),
+  getOrCreateDailyNote:(date=localDateKey())=>{const found=Object.values(get().nodes).find(n=>n.journalDate===date);if(found){set({activeId:found.id});return found.id}const id=get().createBranch(get().rootId,`Journal ${date}`);set(s=>({nodes:{...s.nodes,[id]:{...s.nodes[id],title:`Journal · ${date}`,journalDate:date,blocks:[{id:uid(),type:'paragraph',content:''}]}}}));return id},
+  createInboxNote:(title='Inbox note')=>{const id=get().createBranch(get().rootId,title);set(s=>({nodes:{...s.nodes,[id]:{...s.nodes[id],title,inbox:true,blocks:[{id:uid(),type:'paragraph',content:''}]}}}));return id},
+  reset:()=>set({...initial,activeId:'root'})
+}),{name:'tractus-tree-v1',version:2,storage:createJSONStorage(()=>localStorage),migrate:(persisted)=>{const state=persisted as Partial<TreeState>;return {...state,nodes:Object.fromEntries(Object.entries(state.nodes??{}).map(([id,node])=>[id,{...node,blocks:node.blocks??[],tags:node.tags??[],links:node.links??[]}]))} as TreeState},partialize:({rootId,nodes,activeId})=>({rootId,nodes,activeId}),onRehydrateStorage:()=>state=>state?.setHydrated(true)}));
