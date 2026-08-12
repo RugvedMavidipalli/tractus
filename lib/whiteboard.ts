@@ -24,4 +24,4 @@ export function visibleEdges(tree:ChatTree,links:BoardEdge[]=linkEdges(tree)):Ed
   return [...treeEdges(tree),...links.filter(edge=>edge.kind==='link'&&ids.has(edge.source)&&ids.has(edge.target))].map(edge=>({id:edge.id,source:edge.source,target:edge.target,type:'smoothstep',animated:edge.kind==='link',className:`board-edge board-edge--${edge.kind}`}));
 }
 
-export const categoryColor:Record<DynamicView,string>={chat:'#164839',glossary:'#a15c22',code:'#52527a',timeline:'#8b3f55'};
+export const categoryColor:Record<DynamicView,string>={chat:'#6366f1',glossary:'#d97706',code:'#7c3aed',timeline:'#e11d48'};
