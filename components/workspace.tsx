@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useMemo,useState} from 'react';
 import {useRouter} from 'next/navigation';
-import {Brain,Check,ChevronRight,GitFork,LogOut,Pencil,Plus,Share2,Sparkles,Trash2,Volume2} from 'lucide-react';
+import {Brain,Check,ChevronRight,GitFork,LogOut,Pencil,Plus,Share2,Sparkles,Trash2} from 'lucide-react';
 import Box from '@mui/material/Box'; import Stack from '@mui/material/Stack'; import Button from '@mui/material/Button'; import Badge from '@mui/material/Badge'; import IconButton from '@mui/material/IconButton'; import Typography from '@mui/material/Typography'; import TextField from '@mui/material/TextField'; import Menu from '@mui/material/Menu'; import MenuItem from '@mui/material/MenuItem'; import ListItemText from '@mui/material/ListItemText'; import Tabs from '@mui/material/Tabs'; import Tab from '@mui/material/Tab'; import Chip from '@mui/material/Chip'; import Card from '@mui/material/Card'; import Drawer from '@mui/material/Drawer';
 import {useTreeStore} from '@/store/tree-store'; import {logoutApi} from '@/lib/api-client'; import {useReviewCardStore,dueCards} from '@/store/review-store'; import {ChatPanel} from './chat-panel'; import {ConceptDetail} from './concept-detail'; import {ReviewCardButton} from './review-card-button'; import {ReviewSession} from './review-session'; import {SyllabusPanel} from './syllabus-panel'; import {AiNotesPanel} from './ai-notes-panel'; import {AiSummaryPanel} from './ai-summary-panel'; import {AiQuizzesPanel} from './ai-quizzes-panel'; import {ThemeToggle} from './theme-toggle'; import type {ChatNode} from '@/lib/types'; import type {SyllabusConcept} from '@/lib/syllabus';
 
@@ -31,6 +31,8 @@ export function Workspace(){
   const [editingTitle,setEditingTitle]=useState(false);
   const [titleDraft,setTitleDraft]=useState('');
   const [shared,setShared]=useState(false);
+  const [sourceText,setSourceText]=useState('');
+  const [sourceName,setSourceName]=useState<string|undefined>(undefined);
   const [syncedHydration,setSyncedHydration]=useState(false);
   useEffect(()=>{void useTreeStore.getState().init();useReviewCardStore.persist.rehydrate()},[]);
   const due=useMemo(()=>dueCards(reviewCards),[reviewCards]);
@@ -67,11 +69,11 @@ export function Workspace(){
 
   const tabContent=(node:ChatNode)=>{
     switch(tab){
-      case 'content':return <SyllabusPanel onSelectConcept={openConcept}/>;
-      case 'notes':return <AiNotesPanel node={node}/>;
-      case 'summary':return <AiSummaryPanel node={node}/>;
+      case 'content':return <SyllabusPanel onSelectConcept={openConcept} onSourceChange={s=>{setSourceText(s.text);setSourceName(s.sourceName)}}/>;
+      case 'notes':return <AiNotesPanel sourceText={sourceText} sourceName={sourceName}/>;
+      case 'summary':return <AiSummaryPanel sourceText={sourceText}/>;
       case 'flashcards':return <FlashcardsTab node={node} due={due.length} onStartReview={()=>setReviewSession(true)}/>;
-      case 'quizzes':return <AiQuizzesPanel node={node}/>;
+      case 'quizzes':return <AiQuizzesPanel sourceText={sourceText}/>;
     }
   };
 
@@ -111,7 +113,6 @@ export function Workspace(){
           {TABS.map(t=><Tab key={t.key} value={t.key} label={t.label} sx={{px:1.75,py:1}}/>)}
         </Tabs>
         <Stack direction="row" spacing={.5} sx={{flexShrink:0,pb:1}}>
-          <IconButton size="small" disabled aria-label="Listen to this thread" title="Audio playback coming soon"><Volume2 size={16}/></IconButton>
           <IconButton size="small" onClick={()=>void share()} aria-label="Copy share link" title="Copy share link">{shared?<Check size={16}/>:<Share2 size={16}/>}</IconButton>
         </Stack>
       </Stack>

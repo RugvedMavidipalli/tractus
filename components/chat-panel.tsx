@@ -1,7 +1,7 @@
 'use client';
 import {FormEvent,useMemo,useRef,useState} from 'react'; import {useChat} from '@ai-sdk/react'; import {DefaultChatTransport,type UIMessage} from 'ai';
 import Box from '@mui/material/Box'; import Stack from '@mui/material/Stack'; import Avatar from '@mui/material/Avatar'; import Typography from '@mui/material/Typography'; import TextField from '@mui/material/TextField'; import IconButton from '@mui/material/IconButton'; import Button from '@mui/material/Button'; import Alert from '@mui/material/Alert'; import CircularProgress from '@mui/material/CircularProgress';
-import {ArrowUp,ChevronDown,GitBranch,Sparkles} from 'lucide-react'; import {Markdown} from './markdown'; import {useTextSelection} from '@/hooks/use-text-selection'; import {useTreeStore} from '@/store/tree-store'; import {buildAncestorContext} from '@/lib/ancestor-context'; import type {ChatMessage,ChatNode} from '@/lib/types';
+import {ArrowUp,GitBranch,Sparkles} from 'lucide-react'; import {Markdown} from './markdown'; import {useTextSelection} from '@/hooks/use-text-selection'; import {useTreeStore} from '@/store/tree-store'; import {buildAncestorContext} from '@/lib/ancestor-context'; import type {ChatMessage,ChatNode} from '@/lib/types';
 const contentOf=(m:UIMessage)=>m.parts.filter(p=>p.type==='text').map(p=>p.text).join('');
 const formatTime=(ts:number)=>new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'}).format(ts);
 
@@ -38,7 +38,6 @@ export function ChatPanel({node,onBranch}:{node:ChatNode;onBranch?:(id:string)=>
       <TextField fullWidth multiline maxRows={5} variant="standard" value={input} onChange={e=>setInput(e.target.value)}
         onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();submit(e)}}}
         placeholder="Ask AI assistant…" slotProps={{input:{disableUnderline:true}}} sx={{py:.5}}/>
-      <IconButton size="small" disabled aria-label="More options" title="More options (coming soon)"><ChevronDown size={16}/></IconButton>
       <IconButton type="submit" size="small" disabled={!input.trim()} aria-label="Send" sx={{bgcolor:'primary.main',color:'primary.contrastText','&:hover':{bgcolor:'primary.dark'},'&.Mui-disabled':{bgcolor:'action.disabledBackground'}}}><ArrowUp size={16}/></IconButton>
     </Stack>
   </Box>

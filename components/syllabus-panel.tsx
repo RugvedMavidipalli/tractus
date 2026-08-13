@@ -7,7 +7,7 @@ import type {SyllabusConcept} from '@/lib/syllabus';
 
 const ACCEPT = '.pdf,.txt,.md,text/plain,application/pdf';
 
-export function SyllabusPanel({onSelectConcept}:{onSelectConcept(concept:SyllabusConcept):void}){
+export function SyllabusPanel({onSelectConcept,onSourceChange}:{onSelectConcept(concept:SyllabusConcept):void;onSourceChange?(source:{text:string;sourceName?:string}):void}){
   const [pastedText,setPastedText]=useState('');
   const [file,setFile]=useState<File|null>(null);
   const [loading,setLoading]=useState(false);
@@ -37,10 +37,11 @@ export function SyllabusPanel({onSelectConcept}:{onSelectConcept(concept:Syllabu
         setError(message);
         return;
       }
-      const payload=data as {concepts:SyllabusConcept[];sourceName?:string;truncated?:boolean};
+      const payload=data as {concepts:SyllabusConcept[];sourceName?:string;sourceText?:string;truncated?:boolean};
       setConcepts(payload.concepts);
       setSourceName(payload.sourceName??null);
       setTruncated(Boolean(payload.truncated));
+      if(payload.sourceText)onSourceChange?.({text:payload.sourceText,sourceName:payload.sourceName});
     } catch {
       setError('Network error — could not reach the server.');
     } finally {
@@ -59,7 +60,7 @@ export function SyllabusPanel({onSelectConcept}:{onSelectConcept(concept:Syllabu
       </Box>
 
       <TextField multiline fullWidth minRows={8} maxRows={16} placeholder="Paste text here…" value={pastedText} disabled={Boolean(file)}
-        onChange={e=>{setPastedText(e.target.value);if(e.target.value)setFile(null)}}/>
+        onChange={e=>{setPastedText(e.target.value);if(e.target.value){setFile(null);onSourceChange?.({text:e.target.value})}}}/>
 
       <Stack direction="row" spacing={1} sx={{alignItems:'center'}}>
         <Divider sx={{flex:1}}/><Typography variant="caption" color="text.secondary">or</Typography><Divider sx={{flex:1}}/>
