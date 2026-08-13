@@ -1,9 +1,9 @@
 'use client';
 import {useEffect,useMemo,useState} from 'react';
 import {useRouter} from 'next/navigation';
-import {ChevronRight,GitFork,GraduationCap,ListChecks,LogOut,Maximize2,Network,PanelRightClose,Plus,RotateCcw,Trash2,X} from 'lucide-react';
-import Box from '@mui/material/Box'; import Stack from '@mui/material/Stack'; import Button from '@mui/material/Button'; import IconButton from '@mui/material/IconButton'; import Typography from '@mui/material/Typography'; import Breadcrumbs from '@mui/material/Breadcrumbs'; import Link from '@mui/material/Link'; import List from '@mui/material/List'; import ListItemButton from '@mui/material/ListItemButton'; import Tabs from '@mui/material/Tabs'; import Tab from '@mui/material/Tab'; import Dialog from '@mui/material/Dialog'; import Drawer from '@mui/material/Drawer'; import Select from '@mui/material/Select'; import MenuItem from '@mui/material/MenuItem';
-import {useTreeStore} from '@/store/tree-store'; import {logoutApi} from '@/lib/api-client'; import {ChatPanel} from './chat-panel'; import {GlossaryView,CodeView,TimelineView} from './dynamic-views'; import {KnowledgeGraph} from './knowledge-graph'; import {ReviewPanel} from './review-panel'; import {ThemeToggle} from './theme-toggle'; import type {ChatNode,DynamicView} from '@/lib/types';
+import {Brain,ChevronRight,GitFork,GraduationCap,ListChecks,LogOut,Maximize2,Network,PanelRightClose,Plus,RotateCcw,Trash2,X} from 'lucide-react';
+import Box from '@mui/material/Box'; import Stack from '@mui/material/Stack'; import Button from '@mui/material/Button'; import Badge from '@mui/material/Badge'; import IconButton from '@mui/material/IconButton'; import Typography from '@mui/material/Typography'; import Breadcrumbs from '@mui/material/Breadcrumbs'; import Link from '@mui/material/Link'; import List from '@mui/material/List'; import ListItemButton from '@mui/material/ListItemButton'; import Tabs from '@mui/material/Tabs'; import Tab from '@mui/material/Tab'; import Dialog from '@mui/material/Dialog'; import Drawer from '@mui/material/Drawer'; import Select from '@mui/material/Select'; import MenuItem from '@mui/material/MenuItem';
+import {useTreeStore} from '@/store/tree-store'; import {logoutApi} from '@/lib/api-client'; import {useReviewCardStore,dueCards} from '@/store/review-store'; import {ChatPanel} from './chat-panel'; import {GlossaryView,CodeView,TimelineView} from './dynamic-views'; import {KnowledgeGraph} from './knowledge-graph'; import {ReviewPanel} from './review-panel'; import {ReviewSession} from './review-session'; import {ThemeToggle} from './theme-toggle'; import type {ChatNode,DynamicView} from '@/lib/types';
 import {KnowledgePanel} from './knowledge-panel';
 
 interface Crumb{id:string;title:string}
@@ -12,13 +12,17 @@ function chainOf(node:ChatNode|undefined,nodes:Record<string,ChatNode>):Crumb[]{
 export function Workspace(){
   const store=useTreeStore();
   const router=useRouter();
+  const reviewCards=useReviewCardStore(s=>s.cards);
+  const rateReviewCard=useReviewCardStore(s=>s.rate);
   const [graph,setGraph]=useState(false);
   const [review,setReview]=useState(false);
+  const [reviewSession,setReviewSession]=useState(false);
   const [inspector,setInspector]=useState(true);
   const [mainId,setMainId]=useState(store.activeId);
   const [panelId,setPanelId]=useState<string|null>(null);
   const [syncedHydration,setSyncedHydration]=useState(false);
-  useEffect(()=>{void useTreeStore.getState().init()},[]);
+  useEffect(()=>{void useTreeStore.getState().init();useReviewCardStore.persist.rehydrate()},[]);
+  const due=useMemo(()=>dueCards(reviewCards),[reviewCards]);
   if(store.hydrated&&!syncedHydration){setSyncedHydration(true);setMainId(store.activeId)}
   const logout=async()=>{await logoutApi().catch(()=>{});router.push('/login');router.refresh()};
   const switchSession=async(id:string)=>{await store.switchSession(id);setMainId(useTreeStore.getState().rootId);setPanelId(null)};
@@ -57,6 +61,9 @@ export function Workspace(){
           <ThemeToggle/>
           <IconButton size="small" onClick={()=>setInspector(v=>!v)} aria-label="Toggle inspector" sx={{display:{xs:'none',xl:'inline-flex'}}}><PanelRightClose size={16}/></IconButton>
           <Button variant={store.tutorMode?'contained':'outlined'} size="small" startIcon={<GraduationCap size={14}/>} onClick={()=>store.toggleTutorMode()} aria-pressed={store.tutorMode} aria-label="Toggle tutor mode"><Box sx={{display:{xs:'none',sm:'inline'}}}>Tutor</Box></Button>
+          <Badge badgeContent={due.length} color="primary" max={99} overlap="circular" sx={{'& .MuiBadge-badge':{right:6,top:4}}}>
+            <Button variant="outlined" size="small" startIcon={<Brain size={14}/>} onClick={()=>setReviewSession(true)} disabled={due.length===0} aria-label={`${due.length} concepts due for review`}><Box sx={{display:{xs:'none',sm:'inline'}}}>Due</Box></Button>
+          </Badge>
           <Button variant="outlined" size="small" startIcon={<ListChecks size={14}/>} onClick={()=>setReview(true)}><Box sx={{display:{xs:'none',sm:'inline'}}}>Review</Box></Button>
           <Button variant="outlined" size="small" startIcon={<Network size={14}/>} onClick={()=>setGraph(true)}><Box sx={{display:{xs:'none',sm:'inline'}}}>Map</Box></Button>
           <IconButton size="small" onClick={logout} aria-label="Log out" title="Log out"><LogOut size={16}/></IconButton>
@@ -102,6 +109,7 @@ export function Workspace(){
       </Box>
     </Dialog>
     {review&&<ReviewPanel tree={{rootId:store.rootId,nodes:store.nodes}} onClose={()=>setReview(false)} onSelect={id=>{goTo(id);setReview(false)}}/>}
+    {reviewSession&&<ReviewSession cards={due} onRate={rateReviewCard} onClose={()=>setReviewSession(false)}/>}
   </Box>;
 }
 
