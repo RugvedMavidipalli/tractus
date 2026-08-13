@@ -85,7 +85,7 @@ export function AiNotesPanel({sourceText,sourceName}:AiNotesPanelProps){
 
   return <Card variant="outlined" sx={{p:3,borderRadius:3,boxShadow:2,bgcolor:'background.paper'}}>
     <Stack direction="row" sx={{alignItems:'flex-start',justifyContent:'space-between',mb:2}}>
-      <Typography variant="h6" sx={{fontWeight:700}}>AI Notes</Typography>
+      <Typography variant="h6" sx={{fontWeight:700}}>Notes</Typography>
       <Stack direction="row" spacing={.5}>
         <IconButton size="small" aria-label="Regenerate notes" title="Regenerate notes" onClick={()=>setReloadKey(k=>k+1)} disabled={!trimmedSource||loading}><RotateCw size={16}/></IconButton>
         <IconButton size="small" aria-label="Download notes" title="Download notes" onClick={handleDownload} disabled={!notes}><Download size={16}/></IconButton>

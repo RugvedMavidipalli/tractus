@@ -8,10 +8,10 @@ import {useTreeStore} from '@/store/tree-store'; import {logoutApi} from '@/lib/
 type TabKey='content'|'notes'|'summary'|'flashcards'|'quizzes';
 const TABS:Array<{key:TabKey;label:string}>=[
   {key:'content',label:'Original Content'},
-  {key:'notes',label:'AI Notes'},
-  {key:'summary',label:'AI Summary'},
-  {key:'flashcards',label:'AI Flashcards'},
-  {key:'quizzes',label:'AI Quizzes'},
+  {key:'notes',label:'Notes'},
+  {key:'summary',label:'Summary'},
+  {key:'flashcards',label:'Flashcards'},
+  {key:'quizzes',label:'Quizzes'},
 ];
 
 export function Workspace(){
