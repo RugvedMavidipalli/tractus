@@ -8,6 +8,8 @@ export interface HighlightMetadata { id: string; text: string; sourceUrl?: strin
 export interface ChatNode {
   id: string; parentId: string | null; title: string; excerpt?: string;
   messages: ChatMessage[]; children: string[]; view: DynamicView; createdAt: number; updatedAt: number;
+  // Free-text concept/topic label populated by the concept-extraction LLM call (nullable until classified).
+  concept?: string | null;
   position?: {x:number;y:number}; blocks?: NoteBlock[]; tags?: string[]; favorite?: boolean; pinned?: boolean;
   links?: string[]; sources?: SourceMetadata[]; highlights?: HighlightMetadata[]; journalDate?: string; inbox?: boolean;
 }
