@@ -19,6 +19,7 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
 export const listSessions = () => api<SessionSummary[]>('/api/sessions');
 export const createSessionApi = (title?: string) => api<{ id: string; title: string }>('/api/sessions', { method: 'POST', body: JSON.stringify({ title }) });
 export const getSessionTree = (id: string) => api<SessionTree>(`/api/sessions/${id}`);
+export const renameSessionApi = (id: string, title: string) => api<{ id: string; title: string }>(`/api/sessions/${id}`, { method: 'PATCH', body: JSON.stringify({ title }) });
 export const deleteSessionApi = (id: string) => api<void>(`/api/sessions/${id}`, { method: 'DELETE' });
 export const createBranchApi = (sessionId: string, input: NewBranchInput) => api<ChatNode>(`/api/sessions/${sessionId}/branches`, { method: 'POST', body: JSON.stringify(input) });
 export const patchBranchApi = (id: string, patch: BranchPatch) => api<ChatNode>(`/api/branches/${id}`, { method: 'PATCH', body: JSON.stringify(patch) });
