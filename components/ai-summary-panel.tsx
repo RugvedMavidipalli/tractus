@@ -72,7 +72,7 @@ export function AiSummaryPanel({sourceText}:{sourceText?: string} = {}){
     <Stack direction="row" sx={{alignItems:'center',justifyContent:'space-between',mb:2}}>
       <Stack direction="row" spacing={1} sx={{alignItems:'center'}}>
         <Box sx={{display:'grid',placeItems:'center',width:32,height:32,borderRadius:2,bgcolor:'primary.light',color:'primary.main'}}><Sparkles size={16}/></Box>
-        <Typography variant="h6" sx={{fontWeight:700}}>AI Summary</Typography>
+        <Typography variant="h6" sx={{fontWeight:700}}>Summary</Typography>
       </Stack>
       <Tooltip title={sections?'Download summary':'Generate a summary to enable download'}>
         <span>
