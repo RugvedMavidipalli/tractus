@@ -64,6 +64,14 @@ export async function findOwnedBranch(branchId: string, userId: string) {
   return prisma.branch.findFirst({ where: { id: branchId, session: { userId } } });
 }
 
+// A branch's parentId must reference another branch in the *same* session —
+// otherwise a deleted mismatched parent (parentId is ON DELETE SET NULL)
+// leaves a second, unreachable null-parent node in the tree.
+export async function branchExistsInSession(branchId: string, sessionId: string): Promise<boolean> {
+  const branch = await prisma.branch.findFirst({ where: { id: branchId, sessionId }, select: { id: true } });
+  return Boolean(branch);
+}
+
 // Server-authoritative fields the client may send when creating or patching a branch.
 export interface BranchInput {
   title?: string;

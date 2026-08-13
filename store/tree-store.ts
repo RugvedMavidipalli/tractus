@@ -42,6 +42,7 @@ interface TreeState extends ChatTree {
   loadSessions(): Promise<void>;
   switchSession(id: string): Promise<void>;
   createSession(title?: string): Promise<string>;
+  deleteSession(id: string): Promise<void>;
   setHydrated(v: boolean): void;
   setActive(id: string): void;
   toggleTutorMode(): void;
@@ -87,6 +88,15 @@ export const useTreeStore = create<TreeState>()((set, get) => ({
     await get().switchSession(created.id);
     await get().loadSessions();
     return created.id;
+  },
+  deleteSession: async (id) => {
+    await api.deleteSessionApi(id);
+    const remaining = get().sessions.filter(s => s.id !== id);
+    if (get().sessionId === id) {
+      const next = remaining[0] ?? (await api.createSessionApi());
+      await get().switchSession(next.id);
+    }
+    await get().loadSessions();
   },
 
   setHydrated: (hydrated) => set({ hydrated }),

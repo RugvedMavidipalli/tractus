@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useMemo,useState} from 'react';
 import {useRouter} from 'next/navigation';
-import {ChevronRight,GitFork,GraduationCap,ListChecks,LogOut,Maximize2,Network,PanelRightClose,Plus,RotateCcw,X} from 'lucide-react';
+import {ChevronRight,GitFork,GraduationCap,ListChecks,LogOut,Maximize2,Network,PanelRightClose,Plus,RotateCcw,Trash2,X} from 'lucide-react';
 import Box from '@mui/material/Box'; import Stack from '@mui/material/Stack'; import Button from '@mui/material/Button'; import IconButton from '@mui/material/IconButton'; import Typography from '@mui/material/Typography'; import Breadcrumbs from '@mui/material/Breadcrumbs'; import Link from '@mui/material/Link'; import List from '@mui/material/List'; import ListItemButton from '@mui/material/ListItemButton'; import Tabs from '@mui/material/Tabs'; import Tab from '@mui/material/Tab'; import Dialog from '@mui/material/Dialog'; import Drawer from '@mui/material/Drawer'; import Select from '@mui/material/Select'; import MenuItem from '@mui/material/MenuItem';
 import {useTreeStore} from '@/store/tree-store'; import {logoutApi} from '@/lib/api-client'; import {ChatPanel} from './chat-panel'; import {GlossaryView,CodeView,TimelineView} from './dynamic-views'; import {KnowledgeGraph} from './knowledge-graph'; import {ReviewPanel} from './review-panel'; import {ThemeToggle} from './theme-toggle'; import type {ChatNode,DynamicView} from '@/lib/types';
 import {KnowledgePanel} from './knowledge-panel';
@@ -23,6 +23,11 @@ export function Workspace(){
   const logout=async()=>{await logoutApi().catch(()=>{});router.push('/login');router.refresh()};
   const switchSession=async(id:string)=>{await store.switchSession(id);setMainId(useTreeStore.getState().rootId);setPanelId(null)};
   const newSession=async()=>{await store.createSession();setMainId(useTreeStore.getState().rootId);setPanelId(null)};
+  const deleteSession=async()=>{
+    if(!store.sessionId||!window.confirm('Delete this session and all its branches? This cannot be undone.'))return;
+    await store.deleteSession(store.sessionId);
+    setMainId(useTreeStore.getState().rootId);setPanelId(null);
+  };
 
   const node=store.nodes[mainId]||store.nodes[store.rootId];
   const panelNode=panelId?store.nodes[panelId]:null;
@@ -64,6 +69,7 @@ export function Workspace(){
               {store.sessions.map(s=><MenuItem key={s.id} value={s.id} sx={{fontSize:'0.8rem'}}>{s.title}</MenuItem>)}
             </Select>
             <IconButton size="small" onClick={()=>void newSession()} aria-label="New session" title="New session" sx={{bgcolor:'background.paper',border:1,borderColor:'divider'}}><Plus size={14}/></IconButton>
+            <IconButton size="small" onClick={()=>void deleteSession()} aria-label="Delete session" title="Delete session" disabled={store.sessions.length<=1} sx={{bgcolor:'background.paper',border:1,borderColor:'divider'}}><Trash2 size={14}/></IconButton>
           </Stack>
           <Typography variant="overline" color="text.secondary" sx={{display:'block',px:1,mb:1,fontSize:'0.65rem',letterSpacing:'.1em'}}>Conversation tree</Typography>
           <List dense disablePadding><Tree id={store.rootId} depth={0} activeId={mainId} onSelect={goTo}/></List>

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { getUserIdFromRequest } from '@/lib/auth/dal';
-import { createBranch, findOwnedSession } from '@/lib/tree-db';
+import { branchExistsInSession, createBranch, findOwnedSession } from '@/lib/tree-db';
 
 const schema = z.object({
   id: z.string().trim().min(1),
@@ -23,6 +23,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   if (!parsed.success) return Response.json({ error: 'Invalid branch payload.' }, { status: 400 });
 
   const { id, parentId, ...input } = parsed.data;
+  if (!(await branchExistsInSession(parentId, sessionId))) {
+    return Response.json({ error: 'parentId must reference a branch in this session.' }, { status: 400 });
+  }
+
   const node = await createBranch(sessionId, id, parentId, input);
   return Response.json(node, { status: 201 });
 }
