@@ -30,9 +30,8 @@ model Session {
   @@index([userId])
 }
 
-// A node in a session's conversation tree. `messages` and `extra` hold
-// JSON-encoded payloads (chat turns, and UI-only fields like position/tags/
-// blocks) so the tree UI's shape can evolve without a migration per field.
+// A node in a session's conversation tree. `messages` holds a JSON-encoded
+// payload of chat turns.
 model Branch {
   id        String   @id @default(cuid())
   sessionId String
@@ -46,7 +45,6 @@ model Branch {
   excerpt   String?
   view      String   @default("chat")
   messages  String   @default("[]")
-  extra     String   @default("{}")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
