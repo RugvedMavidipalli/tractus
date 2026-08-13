@@ -43,8 +43,8 @@ flashcards, and quizzes.
 
 ### Source material and concepts
 
-- Paste a syllabus, textbook chapter, or lecture transcript into the **Original
-  Content** panel.
+- Paste a syllabus, textbook chapter, or lecture transcript into the **Files**
+  panel.
 - Upload PDF, Markdown, or plain-text source material. PDFs are parsed on the
   server before processing.
 - Extract an ordered list of concepts from the source material and open any

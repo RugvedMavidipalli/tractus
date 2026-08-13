@@ -7,7 +7,7 @@ import {useTreeStore} from '@/store/tree-store'; import {logoutApi} from '@/lib/
 
 type TabKey='content'|'notes'|'summary'|'flashcards'|'quizzes';
 const TABS:Array<{key:TabKey;label:string}>=[
-  {key:'content',label:'Original Content'},
+  {key:'content',label:'Files'},
   {key:'notes',label:'Notes'},
   {key:'summary',label:'Summary'},
   {key:'flashcards',label:'Flashcards'},
