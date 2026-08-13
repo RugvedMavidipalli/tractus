@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {flattenNodes,generateStudyGuide,renderMessages} from './study-guide';
 import type {ChatMessage,ChatNode,ChatTree} from './types';
-const node=(id:string,patch:Partial<ChatNode>={}):ChatNode=>({id,parentId:null,title:id,view:'chat',messages:[],children:[],createdAt:0,updatedAt:0,...patch});
+const node=(id:string,patch:Partial<ChatNode>={}):ChatNode=>({id,parentId:null,title:id,view:'chat',concept:null,messages:[],children:[],createdAt:0,updatedAt:0,...patch});
 const msg=(role:ChatMessage['role'],content:string):ChatMessage=>({id:`${role}-${content.slice(0,5)}`,role,content,createdAt:0});
 describe('flattenNodes',()=>{
   it('sorts every node by most recently updated first',()=>{const a=node('a',{updatedAt:1});const b=node('b',{updatedAt:3});const c=node('c',{updatedAt:2});expect(flattenNodes({rootId:'a',nodes:{a,b,c}}).map(n=>n.id)).toEqual(['b','c','a'])});
