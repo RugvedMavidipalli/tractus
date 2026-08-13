@@ -36,8 +36,8 @@ export function AuthForm({mode}:AuthFormProps){
       </Stack>
       <Stack spacing={2}>
         {error&&<Alert severity="error">{error}</Alert>}
-        <TextField label="Email" type="email" autoComplete="email" required fullWidth value={email} onChange={e=>setEmail(e.target.value)}/>
-        <TextField label="Password" type="password" autoComplete={mode==='login'?'current-password':'new-password'} required fullWidth value={password} onChange={e=>setPassword(e.target.value)} helperText={mode==='signup'?'At least 8 characters.':undefined}/>
+        <TextField placeholder="Email" type="email" autoComplete="email" required fullWidth value={email} onChange={e=>setEmail(e.target.value)} slotProps={{htmlInput:{'aria-label':'Email'}}}/>
+        <TextField placeholder="Password" type="password" autoComplete={mode==='login'?'current-password':'new-password'} required fullWidth value={password} onChange={e=>setPassword(e.target.value)} helperText={mode==='signup'?'At least 8 characters.':undefined} slotProps={{htmlInput:{'aria-label':'Password'}}}/>
         <Button type="submit" variant="contained" size="large" disabled={pending} fullWidth>{pending?'Please wait…':mode==='login'?'Sign in':'Sign up'}</Button>
       </Stack>
       <Typography variant="body2" color="text.secondary" align="center" sx={{mt:3}}>

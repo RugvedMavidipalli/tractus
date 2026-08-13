@@ -29,7 +29,7 @@ export async function POST(req: Request) {
       prompt: text,
     });
     const concepts = normalizeConcepts(object.concepts);
-    return Response.json({ concepts, sourceName: source.sourceName, truncated }, { headers: { 'Cache-Control': 'no-store' } });
+    return Response.json({ concepts, sourceName: source.sourceName, sourceText: text, truncated }, { headers: { 'Cache-Control': 'no-store' } });
   } catch {
     return Response.json({ error: 'Could not extract concepts from that source. Try again.' }, { status: 502 });
   }

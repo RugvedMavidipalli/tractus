@@ -1,9 +1,18 @@
 'use client';
 import {useEffect,useMemo,useState} from 'react';
 import {useRouter} from 'next/navigation';
-import {Brain,BookOpen,ChevronRight,GitFork,LogOut,Maximize2,PanelRightClose,Plus,RotateCcw,Trash2,X} from 'lucide-react';
-import Box from '@mui/material/Box'; import Stack from '@mui/material/Stack'; import Button from '@mui/material/Button'; import Badge from '@mui/material/Badge'; import IconButton from '@mui/material/IconButton'; import Typography from '@mui/material/Typography'; import Breadcrumbs from '@mui/material/Breadcrumbs'; import Link from '@mui/material/Link'; import List from '@mui/material/List'; import ListItemButton from '@mui/material/ListItemButton'; import Drawer from '@mui/material/Drawer'; import Select from '@mui/material/Select'; import MenuItem from '@mui/material/MenuItem';
-import {useTreeStore} from '@/store/tree-store'; import {logoutApi} from '@/lib/api-client'; import {useReviewCardStore,dueCards} from '@/store/review-store'; import {ChatPanel} from './chat-panel'; import {ConceptDetail} from './concept-detail'; import {ReviewCardButton} from './review-card-button'; import {ReviewSession} from './review-session'; import {SyllabusPanel} from './syllabus-panel'; import {ThemeToggle} from './theme-toggle'; import type {ChatNode} from '@/lib/types'; import type {SyllabusConcept} from '@/lib/syllabus';
+import {Brain,Check,ChevronRight,GitFork,LogOut,Pencil,Plus,Share2,Sparkles,Trash2} from 'lucide-react';
+import Box from '@mui/material/Box'; import Stack from '@mui/material/Stack'; import Button from '@mui/material/Button'; import Badge from '@mui/material/Badge'; import IconButton from '@mui/material/IconButton'; import Typography from '@mui/material/Typography'; import TextField from '@mui/material/TextField'; import Menu from '@mui/material/Menu'; import MenuItem from '@mui/material/MenuItem'; import ListItemText from '@mui/material/ListItemText'; import Tabs from '@mui/material/Tabs'; import Tab from '@mui/material/Tab'; import Chip from '@mui/material/Chip'; import Card from '@mui/material/Card'; import Drawer from '@mui/material/Drawer';
+import {useTreeStore} from '@/store/tree-store'; import {logoutApi} from '@/lib/api-client'; import {useReviewCardStore,dueCards} from '@/store/review-store'; import {ChatPanel} from './chat-panel'; import {ConceptDetail} from './concept-detail'; import {ReviewCardButton} from './review-card-button'; import {ReviewSession} from './review-session'; import {SyllabusPanel} from './syllabus-panel'; import {AiNotesPanel} from './ai-notes-panel'; import {AiSummaryPanel} from './ai-summary-panel'; import {AiFlashcardsPanel} from './ai-flashcards-panel'; import {AiQuizzesPanel} from './ai-quizzes-panel'; import {ThemeToggle} from './theme-toggle'; import type {ChatNode} from '@/lib/types'; import type {SyllabusConcept} from '@/lib/syllabus';
+
+type TabKey='content'|'notes'|'summary'|'flashcards'|'quizzes';
+const TABS:Array<{key:TabKey;label:string}>=[
+  {key:'content',label:'Original Content'},
+  {key:'notes',label:'AI Notes'},
+  {key:'summary',label:'AI Summary'},
+  {key:'flashcards',label:'AI Flashcards'},
+  {key:'quizzes',label:'AI Quizzes'},
+];
 
 interface Crumb{id:string;title:string}
 function chainOf(node:ChatNode|undefined,nodes:Record<string,ChatNode>):Crumb[]{const chain:Crumb[]=[];let n=node;while(n){chain.unshift({id:n.id,title:n.title});n=n.parentId?nodes[n.parentId]:undefined}return chain}
@@ -13,123 +22,155 @@ export function Workspace(){
   const router=useRouter();
   const reviewCards=useReviewCardStore(s=>s.cards);
   const rateReviewCard=useReviewCardStore(s=>s.rate);
-  const [syllabus,setSyllabus]=useState(false);
-  const [inspector,setInspector]=useState(true);
-  const [mainId,setMainId]=useState(store.activeId);
-  const [panelId,setPanelId]=useState<string|null>(null);
+  const [tab,setTab]=useState<TabKey>('content');
+  const [tutorId,setTutorId]=useState(store.activeId);
   const [conceptId,setConceptId]=useState<string|null>(null);
   const [reviewSession,setReviewSession]=useState(false);
+  const [tutorDrawerOpen,setTutorDrawerOpen]=useState(false);
+  const [sessionMenuAnchor,setSessionMenuAnchor]=useState<HTMLElement|null>(null);
+  const [editingTitle,setEditingTitle]=useState(false);
+  const [titleDraft,setTitleDraft]=useState('');
+  const [shared,setShared]=useState(false);
+  const [sourceText,setSourceText]=useState('');
+  const [sourceName,setSourceName]=useState<string|undefined>(undefined);
   const [syncedHydration,setSyncedHydration]=useState(false);
   useEffect(()=>{void useTreeStore.getState().init();useReviewCardStore.persist.rehydrate()},[]);
   const due=useMemo(()=>dueCards(reviewCards),[reviewCards]);
-  if(store.hydrated&&!syncedHydration){setSyncedHydration(true);setMainId(store.activeId)}
+  if(store.hydrated&&!syncedHydration){setSyncedHydration(true);setTutorId(store.activeId)}
+
   const logout=async()=>{await logoutApi().catch(()=>{});router.push('/login');router.refresh()};
-  const switchSession=async(id:string)=>{await store.switchSession(id);setMainId(useTreeStore.getState().rootId);setPanelId(null)};
-  const newSession=async()=>{await store.createSession();setMainId(useTreeStore.getState().rootId);setPanelId(null)};
-  const deleteSession=async()=>{
-    if(!store.sessionId||!window.confirm('Delete this session and all its branches? This cannot be undone.'))return;
-    await store.deleteSession(store.sessionId);
-    setMainId(useTreeStore.getState().rootId);setPanelId(null);
+  const switchSession=async(id:string)=>{setSessionMenuAnchor(null);await store.switchSession(id);setTutorId(useTreeStore.getState().rootId);setTab('content')};
+  const newSession=async()=>{setSessionMenuAnchor(null);await store.createSession();setTutorId(useTreeStore.getState().rootId);setTab('content')};
+  const deleteSession=async(id:string)=>{
+    if(store.sessions.length<=1||!window.confirm('Delete this session and all its branches? This cannot be undone.'))return;
+    await store.deleteSession(id);
+    setTutorId(useTreeStore.getState().rootId);
+  };
+  const share=async()=>{try{await navigator.clipboard.writeText(window.location.href);setShared(true);setTimeout(()=>setShared(false),1500)}catch{/* clipboard unavailable */}};
+
+  const session=store.sessions.find(s=>s.id===store.sessionId);
+  const startEditTitle=()=>{setTitleDraft(session?.title??'');setEditingTitle(true)};
+  const commitTitle=async()=>{
+    const trimmed=titleDraft.trim();
+    setEditingTitle(false);
+    if(trimmed&&store.sessionId&&trimmed!==session?.title)await store.renameSession(store.sessionId,trimmed);
   };
 
-  const node=store.nodes[mainId]||store.nodes[store.rootId];
-  const panelNode=panelId?store.nodes[panelId]:null;
+  const tutorNode=store.nodes[tutorId]||store.nodes[store.rootId];
   const conceptNode=conceptId?store.nodes[conceptId]:null;
-  const crumbs=useMemo(()=>chainOf(node,store.nodes),[node,store.nodes]);
-  const panelCrumbs=useMemo(()=>panelNode?chainOf(panelNode,store.nodes):[],[panelNode,store.nodes]);
-
-  const goTo=(id:string)=>{store.setActive(id);setMainId(id);setPanelId(null);setConceptId(null)};
-  const dismissPanel=()=>{setPanelId(null);store.setActive(mainId)};
+  const crumbs=useMemo(()=>chainOf(tutorNode,store.nodes),[tutorNode,store.nodes]);
+  const navigate=(id:string)=>{store.setActive(id);setTutorId(id)};
   const openConcept=(concept:SyllabusConcept)=>{
     const id=store.openConceptBranch(concept.name,concept.description);
-    setSyllabus(false);
     setConceptId(id);
   };
 
-  if(!node)return null;
+  if(!tutorNode)return null;
+
+  const tabContent=(node:ChatNode)=>{
+    switch(tab){
+      case 'content':return <SyllabusPanel onSelectConcept={openConcept} onSourceChange={s=>{setSourceText(s.text);setSourceName(s.sourceName)}}/>;
+      case 'notes':return <AiNotesPanel sourceText={sourceText} sourceName={sourceName}/>;
+      case 'summary':return <AiSummaryPanel sourceText={sourceText}/>;
+      case 'flashcards':return <FlashcardsTab node={node}/>;
+      case 'quizzes':return <AiQuizzesPanel sourceText={sourceText}/>;
+    }
+  };
 
   return <Box sx={{height:'100dvh',overflow:'hidden',bgcolor:'background.default',p:{xs:0,sm:2}}}>
-    <Box sx={{display:'flex',height:'100%',flexDirection:'column',overflow:'hidden',bgcolor:'background.paper',border:{sm:1},borderColor:'divider',borderRadius:{sm:4},boxShadow:{sm:1}}}>
-      <Stack direction="row" component="header" sx={{alignItems:'center',justifyContent:'space-between',height:64,flexShrink:0,px:{xs:2,sm:3},borderBottom:1,borderColor:'divider'}}>
-        <Stack direction="row" spacing={1.25} component="button" onClick={()=>goTo(store.rootId)} aria-label="Open root thread" sx={{border:0,bgcolor:'transparent',cursor:'pointer',alignItems:'center',p:0}}>
-          <Box sx={{display:'grid',placeItems:'center',width:36,height:36,borderRadius:2.5,bgcolor:'primary.main',color:'primary.contrastText'}}><GitFork size={16}/></Box>
-          <Box sx={{textAlign:'left'}}>
-            <Typography variant="subtitle1" sx={{fontWeight:700,lineHeight:1}}>Tractus</Typography>
-            <Typography variant="caption" color="text.secondary" sx={{display:{xs:'none',sm:'block'},letterSpacing:'.08em'}}>CONNECTED THINKING</Typography>
-          </Box>
+    <Box sx={{display:'flex',height:'100%',flexDirection:'column',overflow:'hidden',bgcolor:'background.paper',border:{sm:1},borderColor:'divider',borderRadius:{sm:5},boxShadow:{sm:'0 24px 60px -32px rgba(80,60,180,.28)'}}}>
+      <Stack direction="row" component="header" sx={{alignItems:'center',justifyContent:'space-between',gap:2,flexWrap:'wrap',px:{xs:2,sm:3},py:2,borderBottom:1,borderColor:'divider',flexShrink:0}}>
+        <Stack direction="row" spacing={1} sx={{alignItems:'center',minWidth:0,flexWrap:'wrap'}}>
+          <Box sx={{display:'grid',placeItems:'center',width:30,height:30,borderRadius:2,bgcolor:'primary.main',color:'primary.contrastText',flexShrink:0}}><GitFork size={14}/></Box>
+          <Typography variant="subtitle2" sx={{fontWeight:700,display:{xs:'none',sm:'block'},mr:1.5}}>Tractus</Typography>
+          <Button onClick={e=>setSessionMenuAnchor(e.currentTarget)} sx={{textTransform:'none',minWidth:0,p:0,color:'text.secondary',fontWeight:500,fontSize:'0.85rem','&:hover':{bgcolor:'transparent',color:'text.primary'}}}>Home</Button>
+          <ChevronRight size={13} style={{opacity:.5,flexShrink:0}}/>
+          {editingTitle
+            ?<TextField autoFocus size="small" value={titleDraft} onChange={e=>setTitleDraft(e.target.value)}
+                onBlur={()=>void commitTitle()}
+                onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();void commitTitle()}if(e.key==='Escape'){setEditingTitle(false)}}}
+                sx={{'& .MuiInputBase-input':{py:.4,fontSize:'0.85rem',fontWeight:600}}}/>
+            :<Stack direction="row" spacing={.4} sx={{alignItems:'center',minWidth:0}}>
+              <Typography variant="body2" noWrap sx={{fontWeight:700,maxWidth:220}}>{session?.title??'Session'}</Typography>
+              <IconButton size="small" onClick={startEditTitle} aria-label="Rename session" title="Rename session" sx={{p:.4}}><Pencil size={12}/></IconButton>
+            </Stack>}
+          <Menu anchorEl={sessionMenuAnchor} open={Boolean(sessionMenuAnchor)} onClose={()=>setSessionMenuAnchor(null)}>
+            {store.sessions.map(s=><MenuItem key={s.id} selected={s.id===store.sessionId} onClick={()=>void switchSession(s.id)} sx={{gap:1}}>
+              <ListItemText slotProps={{primary:{noWrap:true,sx:{maxWidth:200}}}}>{s.title}</ListItemText>
+              <IconButton size="small" edge="end" aria-label="Delete session" title="Delete session" disabled={store.sessions.length<=1} onClick={e=>{e.stopPropagation();void deleteSession(s.id)}}><Trash2 size={13}/></IconButton>
+            </MenuItem>)}
+          </Menu>
         </Stack>
-        <Breadcrumbs separator={<ChevronRight size={12}/>} sx={{display:{xs:'none',md:'flex'}}}>
-          {crumbs.map(c=><Link key={c.id} component="button" underline="hover" color={c.id===node.id?'text.primary':'text.secondary'} onClick={()=>goTo(c.id)} sx={{fontSize:'0.8rem',fontWeight:500,maxWidth:160,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{c.title}</Link>)}
-        </Breadcrumbs>
-        <Stack direction="row" spacing={1} sx={{alignItems:'center'}}>
+        <Stack direction="row" spacing={1} sx={{alignItems:'center',flexShrink:0}}>
           <ThemeToggle/>
-          <IconButton size="small" onClick={()=>setInspector(v=>!v)} aria-label="Toggle inspector" sx={{display:{xs:'none',xl:'inline-flex'}}}><PanelRightClose size={16}/></IconButton>
-          <Badge badgeContent={due.length} color="primary" max={99} overlap="circular" sx={{'& .MuiBadge-badge':{right:6,top:4}}}>
-            <Button variant="outlined" size="small" startIcon={<Brain size={14}/>} onClick={()=>setReviewSession(true)} disabled={due.length===0} aria-label={`${due.length} concepts due for review`}><Box sx={{display:{xs:'none',sm:'inline'}}}>Due</Box></Button>
-          </Badge>
-          <Button variant="outlined" size="small" startIcon={<BookOpen size={14}/>} onClick={()=>setSyllabus(true)}><Box sx={{display:{xs:'none',sm:'inline'}}}>Syllabus</Box></Button>
-          <IconButton size="small" onClick={logout} aria-label="Log out" title="Log out"><LogOut size={16}/></IconButton>
+          <IconButton size="small" onClick={logout} aria-label="Log out" title="Log out" sx={{border:1,borderColor:'divider'}}><LogOut size={16}/></IconButton>
+          <Button variant="contained" onClick={()=>void newSession()} startIcon={<Plus size={16}/>} sx={{borderRadius:999,px:2.5}}>New Session</Button>
         </Stack>
       </Stack>
+
+      <Stack direction="row" sx={{alignItems:'center',justifyContent:'space-between',gap:1,px:{xs:1.5,sm:3},pt:1.5,borderBottom:1,borderColor:'divider',flexShrink:0}}>
+        <Tabs value={tab} onChange={(_,v:TabKey)=>setTab(v)} variant="scrollable" scrollButtons={false} sx={{minHeight:0,flex:1,minWidth:0,'& .MuiTabs-flexContainer':{gap:.5}}}>
+          {TABS.map(t=><Tab key={t.key} value={t.key} label={t.label} sx={{px:1.75,py:1}}/>)}
+        </Tabs>
+        <Stack direction="row" spacing={.5} sx={{flexShrink:0,pb:1}}>
+          <IconButton size="small" onClick={()=>void share()} aria-label="Copy share link" title="Copy share link">{shared?<Check size={16}/>:<Share2 size={16}/>}</IconButton>
+        </Stack>
+      </Stack>
+
       <Box sx={{position:'relative',display:'flex',minHeight:0,flex:1,overflow:'hidden'}}>
-        <Box component="aside" sx={{position:'relative',display:{xs:'none',lg:'block'},width:240,flexShrink:0,borderRight:1,borderColor:'divider',bgcolor:'action.hover',p:2}}>
-          <Stack direction="row" spacing={.5} sx={{mb:1.5}}>
-            <Select size="small" fullWidth value={store.sessionId??''} onChange={e=>void switchSession(e.target.value)} sx={{bgcolor:'background.paper',fontSize:'0.8rem'}} disabled={!store.sessions.length}>
-              {store.sessions.map(s=><MenuItem key={s.id} value={s.id} sx={{fontSize:'0.8rem'}}>{s.title}</MenuItem>)}
-            </Select>
-            <IconButton size="small" onClick={()=>void newSession()} aria-label="New session" title="New session" sx={{bgcolor:'background.paper',border:1,borderColor:'divider'}}><Plus size={14}/></IconButton>
-            <IconButton size="small" onClick={()=>void deleteSession()} aria-label="Delete session" title="Delete session" disabled={store.sessions.length<=1} sx={{bgcolor:'background.paper',border:1,borderColor:'divider'}}><Trash2 size={14}/></IconButton>
-          </Stack>
-          <Typography variant="overline" color="text.secondary" sx={{display:'block',px:1,mb:1,fontSize:'0.65rem',letterSpacing:'.1em'}}>Conversation tree</Typography>
-          <List dense disablePadding><Tree id={store.rootId} depth={0} activeId={mainId} onSelect={goTo}/></List>
-          <Button size="small" startIcon={<RotateCcw size={12}/>} onClick={()=>void newSession()} sx={{position:'absolute',bottom:16,color:'text.secondary',fontWeight:400}}>New workspace</Button>
+        <Box component="section" sx={{flex:1,minWidth:0,overflowY:'auto',p:{xs:2.5,sm:4}}}>{tabContent(tutorNode)}</Box>
+        <Box component="aside" sx={{display:{xs:'none',lg:'flex'},flexDirection:'column',width:400,flexShrink:0,borderLeft:1,borderColor:'divider'}}>
+          <AiTutorPanel node={tutorNode} crumbs={crumbs} due={due.length} onNavigate={navigate} onBranch={setTutorId} onOpenReview={()=>setReviewSession(true)}/>
         </Box>
-        <Box component="section" sx={{minWidth:0,flex:1,bgcolor:'background.default'}}><ChatPanel key={node.id} node={node} onBranch={setPanelId}/></Box>
-        {inspector&&<Box component="aside" sx={{display:{xs:'none',xl:'block'},width:360,flexShrink:0,overflowY:'auto',borderLeft:1,borderColor:'divider',p:3}}>
-          <Box sx={{mb:3}}>
-            <Typography variant="overline" color="primary" sx={{fontSize:'0.65rem',letterSpacing:'.1em'}}>Branch lens</Typography>
-            <Typography variant="h5" sx={{fontWeight:700,mt:.5,lineHeight:1.25}}>{node.title}</Typography>
-            {node.excerpt&&<Box sx={{mt:2,borderRadius:2,border:1,borderColor:'divider',bgcolor:'background.paper',p:2}}><Typography variant="body2" color="text.secondary" sx={{fontStyle:'italic'}}>&ldquo;{node.excerpt}&rdquo;</Typography></Box>}
-          </Box>
-          <ReviewCardButton node={node}/>
-        </Box>}
-        {panelNode&&<BranchPanel node={panelNode} crumbs={panelCrumbs} onExpand={()=>goTo(panelNode.id)} onDismiss={dismissPanel} onBranch={setPanelId}/>}
+        <IconButton onClick={()=>setTutorDrawerOpen(true)} aria-label="Open AI Tutor" sx={{display:{xs:'inline-flex',lg:'none'},position:'absolute',right:16,bottom:16,width:52,height:52,bgcolor:'primary.main',color:'primary.contrastText',boxShadow:6,'&:hover':{bgcolor:'primary.dark'}}}><Sparkles size={20}/></IconButton>
+        <Drawer anchor="right" open={tutorDrawerOpen} onClose={()=>setTutorDrawerOpen(false)} slotProps={{paper:{sx:{width:{xs:'100%',sm:400},maxWidth:'100%'}}}}>
+          <AiTutorPanel node={tutorNode} crumbs={crumbs} due={due.length} onNavigate={id=>{navigate(id);setTutorDrawerOpen(false)}} onBranch={id=>{setTutorId(id)}} onOpenReview={()=>{setTutorDrawerOpen(false);setReviewSession(true)}}/>
+        </Drawer>
       </Box>
     </Box>
     {reviewSession&&<ReviewSession cards={due} onRate={rateReviewCard} onClose={()=>setReviewSession(false)}/>}
-    {syllabus&&<SyllabusPanel onClose={()=>setSyllabus(false)} onSelectConcept={openConcept}/>}
-    {conceptNode&&<ConceptDetail key={conceptNode.id} node={conceptNode} onClose={()=>setConceptId(null)} onBranch={id=>{setConceptId(null);goTo(id)}}/>}
+    {conceptNode&&<ConceptDetail key={conceptNode.id} node={conceptNode} onClose={()=>setConceptId(null)} onBranch={id=>{setConceptId(null);navigate(id)}}/>}
   </Box>;
 }
 
-function BranchPanel({node,crumbs,onExpand,onDismiss,onBranch}:{node:ChatNode;crumbs:Crumb[];onExpand:()=>void;onDismiss:()=>void;onBranch:(id:string)=>void}){
-  return <Drawer variant="persistent" anchor="right" open slotProps={{paper:{className:'side-panel-in',sx:{position:'absolute',width:380,maxWidth:'85%',border:0,borderLeft:1,borderColor:'divider',boxShadow:6}},root:{keepMounted:true}}} sx={{position:'absolute',inset:0,pointerEvents:'none','& .MuiDrawer-paper':{pointerEvents:'auto'}}} role="dialog" aria-label={`Branch preview: ${node.title}`}>
-    <Stack sx={{height:'100%'}}>
-      <Stack direction="row" spacing={1} sx={{alignItems:'flex-start',justifyContent:'space-between',borderBottom:1,borderColor:'divider',px:2,py:1.5,flexShrink:0}}>
-        <Box sx={{minWidth:0}}>
-          <Breadcrumbs separator={<ChevronRight size={10}/>} sx={{'& .MuiBreadcrumbs-ol':{flexWrap:'nowrap'}}}>
-            {crumbs.map(c=><Typography key={c.id} variant="caption" color="text.secondary" noWrap sx={{maxWidth:80}}>{c.title}</Typography>)}
-          </Breadcrumbs>
-          <Typography variant="body2" noWrap sx={{fontWeight:700,mt:.5}}>{node.title}</Typography>
-          {node.excerpt&&<Box sx={{mt:1,borderRadius:1.5,border:1,borderColor:'divider',bgcolor:'action.hover',px:1.25,py:.75}}><Typography variant="caption" color="text.secondary" sx={{fontStyle:'italic',display:'-webkit-box',WebkitLineClamp:2,WebkitBoxOrient:'vertical',overflow:'hidden'}}>&ldquo;{node.excerpt}&rdquo;</Typography></Box>}
-        </Box>
-        <Stack direction="row" spacing={.5} sx={{flexShrink:0}}>
-          <IconButton size="small" onClick={onExpand} aria-label="Expand to main view" title="Expand to main view"><Maximize2 size={14}/></IconButton>
-          <IconButton size="small" onClick={onDismiss} aria-label="Dismiss branch panel" title="Dismiss"><X size={14}/></IconButton>
-        </Stack>
+function AiTutorPanel({node,crumbs,due,onNavigate,onBranch,onOpenReview}:{node:ChatNode;crumbs:Crumb[];due:number;onNavigate(id:string):void;onBranch(id:string):void;onOpenReview():void}){
+  return <Stack sx={{height:'100%',minHeight:0}}>
+    <Stack direction="row" sx={{alignItems:'center',justifyContent:'space-between',px:2,py:1.5,borderBottom:1,borderColor:'divider',flexShrink:0}}>
+      <Stack direction="row" spacing={1} sx={{alignItems:'center'}}>
+        <Box sx={{display:'grid',placeItems:'center',width:26,height:26,borderRadius:1.5,bgcolor:'primary.main',color:'primary.contrastText'}}><Sparkles size={13}/></Box>
+        <Typography variant="subtitle2" sx={{fontWeight:700}}>AI Tutor</Typography>
       </Stack>
-      <Box sx={{minHeight:0,flex:1}}><ChatPanel key={node.id} node={node} onBranch={onBranch} compact/></Box>
+      <Badge badgeContent={due} color="primary" max={99} overlap="circular">
+        <IconButton size="small" onClick={onOpenReview} aria-label={`${due} concepts due for review`} disabled={due===0}><Brain size={16}/></IconButton>
+      </Badge>
     </Stack>
-  </Drawer>;
+    {crumbs.length>1&&<Stack direction="row" spacing={.4} sx={{px:2,py:1,flexWrap:'wrap',alignItems:'center',borderBottom:1,borderColor:'divider',flexShrink:0}}>
+      {crumbs.map((c,i)=><Stack key={c.id} direction="row" spacing={.4} sx={{alignItems:'center'}}>
+        {i>0&&<ChevronRight size={11} style={{opacity:.5}}/>}
+        <Box component="button" onClick={()=>onNavigate(c.id)} sx={{border:0,bgcolor:'transparent',cursor:'pointer',p:0,font:'inherit'}}>
+          <Typography variant="caption" color={i===crumbs.length-1?'primary':'text.secondary'} noWrap sx={{maxWidth:110,display:'block',fontWeight:i===crumbs.length-1?700:500}}>{c.title}</Typography>
+        </Box>
+      </Stack>)}
+    </Stack>}
+    {node.children.length>0&&<Stack direction="row" spacing={.75} sx={{px:2,py:1,flexWrap:'wrap',borderBottom:1,borderColor:'divider',flexShrink:0}}>
+      {node.children.map(id=><BranchChip key={id} id={id} onSelect={onNavigate}/>)}
+    </Stack>}
+    <Box sx={{flex:1,minHeight:0}}><ChatPanel key={node.id} node={node} onBranch={onBranch}/></Box>
+  </Stack>;
 }
 
-function Tree({id,depth,activeId,onSelect}:{id:string;depth:number;activeId:string;onSelect:(id:string)=>void}){
+function BranchChip({id,onSelect}:{id:string;onSelect(id:string):void}){
   const n=useTreeStore(s=>s.nodes[id]);
   if(!n)return null;
-  return <>
-    <ListItemButton selected={activeId===id} onClick={()=>onSelect(id)} sx={{pl:1+depth*1.75,borderRadius:2,mb:.25,py:1,'&.Mui-selected':{bgcolor:'background.paper',boxShadow:1,'&:hover':{bgcolor:'background.paper'}}}}>
-      <Typography noWrap variant="body2" color={activeId===id?'primary':'text.secondary'} sx={{fontWeight:activeId===id?600:400}}>{n.title}</Typography>
-    </ListItemButton>
-    {n.children.map(c=><Tree key={c} id={c} depth={depth+1} activeId={activeId} onSelect={onSelect}/>)}
-  </>;
+  return <Chip size="small" label={n.title} onClick={()=>onSelect(id)} sx={{bgcolor:'background.default',fontWeight:500,maxWidth:160}}/>;
+}
+
+function FlashcardsTab({node}:{node:ChatNode}){
+  return <Stack sx={{height:'100%',minHeight:0,gap:2}}>
+    <Card variant="outlined" sx={{p:2,flexShrink:0}}>
+      <Typography variant="body2" sx={{fontWeight:700,mb:1}}>Current thread: {node.title}</Typography>
+      <ReviewCardButton node={node}/>
+    </Card>
+    <Box sx={{flex:1,minHeight:0}}><AiFlashcardsPanel/></Box>
+  </Stack>;
 }

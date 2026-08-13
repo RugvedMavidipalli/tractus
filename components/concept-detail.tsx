@@ -47,7 +47,7 @@ export function ConceptDetail({node,onClose,onBranch}:{node:ChatNode;onClose():v
           {error&&<Alert severity="error" onClose={()=>setError(null)}>{error}</Alert>}
           {notes&&<Markdown content={notes}/>}
         </Box>
-        <Box sx={{flex:1,minHeight:0}}><ChatPanel key={node.id} node={node} onBranch={onBranch} compact/></Box>
+        <Box sx={{flex:1,minHeight:0}}><ChatPanel key={node.id} node={node} onBranch={onBranch}/></Box>
       </Box>
     </Box>
   </Dialog>;
