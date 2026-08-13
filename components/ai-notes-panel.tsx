@@ -92,7 +92,7 @@ export function AiNotesPanel({sourceText,sourceName}:AiNotesPanelProps){
       </Stack>
     </Stack>
 
-    {!trimmedSource && <Typography variant="body2" color="text.secondary">Upload source material to generate AI notes.</Typography>}
+    {!trimmedSource && <Typography variant="body2" color="text.secondary">Upload or paste course material in the Files tab to generate notes.</Typography>}
 
     {loading && <Stack direction="row" spacing={1} sx={{alignItems:'center',color:'text.secondary'}}><CircularProgress size={16}/><Typography variant="body2">Generating notes…</Typography></Stack>}
 

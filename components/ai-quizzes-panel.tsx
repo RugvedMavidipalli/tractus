@@ -75,7 +75,7 @@ export function AiQuizzesPanel({ sourceText, onQuit }: AiQuizzesPanelProps) {
   };
 
   if (!sourceText.trim()) {
-    return <EmptyState icon={<Sparkles size={28} />} title="No source content yet" body="Upload or paste your course material to generate quiz questions." />;
+    return <EmptyState icon={<Sparkles size={28} />} title="No files yet" body="Upload or paste course material in the Files tab to generate quiz questions." />;
   }
 
   if (loading) {

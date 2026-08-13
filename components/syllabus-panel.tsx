@@ -54,7 +54,7 @@ export function SyllabusPanel({onSelectConcept,onSourceChange}:{onSelectConcept(
   return <Box sx={{maxWidth:720,mx:'auto'}}>
     <Stack spacing={2.5}>
       <Box>
-        <Typography variant="overline" color="primary" sx={{fontSize:'0.65rem',letterSpacing:'.1em'}}>Original content</Typography>
+        <Typography variant="overline" color="primary" sx={{fontSize:'0.65rem',letterSpacing:'.1em'}}>Files</Typography>
         <Typography variant="h5" sx={{fontWeight:700}}>Extract concepts from your course material</Typography>
         <Typography variant="body2" color="text.secondary" sx={{mt:1}}>Paste a syllabus, textbook chapter, or lecture transcript — or upload a PDF or text file — and Tractus will pull out the concepts it covers.</Typography>
       </Box>
