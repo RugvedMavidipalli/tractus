@@ -10,16 +10,6 @@ button,input,textarea,select{font:inherit}
 .scrollbar::-webkit-scrollbar-thumb{background:var(--tractus-palette-divider);border-radius:8px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
-.react-flow__controls{background:var(--tractus-palette-background-paper);border:1px solid var(--tractus-palette-divider);box-shadow:0 4px 14px -8px rgba(0,0,0,.25);border-radius:.75rem;overflow:hidden}
-.react-flow__controls-button{background:var(--tractus-palette-background-paper);border-bottom:1px solid var(--tractus-palette-divider);fill:var(--tractus-palette-text-primary)}
-.react-flow__controls-button:hover{background:var(--tractus-palette-action-hover)}
-.react-flow__controls-button svg{fill:var(--tractus-palette-text-primary)}
-.react-flow__minimap{background:var(--tractus-palette-background-paper)!important;border-radius:.75rem;border:1px solid var(--tractus-palette-divider);overflow:hidden}
-.react-flow__attribution{display:none}
-.board-edge path{stroke:var(--tractus-palette-divider)}
-.board-edge--link path{stroke:var(--tractus-palette-primary-main)}
-.react-flow__selection{background:var(--tractus-palette-primary-light);border:1px solid var(--tractus-palette-primary-main)}
-
 .markdown-body{font-size:15px;line-height:1.7}
 .markdown-body>*:first-child{margin-top:0}
 .markdown-body>*:last-child{margin-bottom:0}

@@ -2,8 +2,8 @@
 
 A learning-tracking workspace: accounts, sessions, and a branching conversation
 tree (chat is the input mechanism, not the product). Branch a conversation
-directly from selected text, switch branches into structured lenses, and
-navigate the resulting idea graph.
+directly from selected text so each thread stays focused while you follow it
+deeper.
 
 ## Development
 
@@ -26,7 +26,7 @@ of production.
 
 Set `AI_API_KEY` to enable streamed assistant responses. `AI_BASE_URL` can point
 to any OpenAI-compatible provider and `AI_MODEL` selects its model. Tractus
-remains useful without a key: threads, branches, and lenses are saved to your
-account, while the composer reports that AI is unavailable.
+remains useful without a key: threads and branches are saved to your account,
+while the composer reports that AI is unavailable.
 
 Useful checks: `npm run typecheck`, `npm run lint`, `npm test`, and `npm run build`.
