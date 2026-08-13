@@ -8,6 +8,7 @@ const schema = z.object({
   title: z.string().trim().min(1).max(200).optional(),
   excerpt: z.string().optional(),
   view: z.enum(['chat', 'glossary', 'code', 'timeline']).optional(),
+  concept: z.string().trim().min(1).max(60).optional(),
 });
 
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {

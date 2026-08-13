@@ -45,6 +45,7 @@ interface TreeState extends ChatTree {
   replaceMessages(id: string, messages: ChatMessage[]): void;
   createBranch(parentId: string, excerpt: string): string;
   setConcept(id: string, concept: string | null): void;
+  openConceptBranch(name: string, description?: string): string;
 }
 
 export const useTreeStore = create<TreeState>()((set, get) => ({
@@ -109,5 +110,26 @@ export const useTreeStore = create<TreeState>()((set, get) => ({
   setConcept: (id, concept) => {
     set(s => ({ nodes: { ...s.nodes, [id]: { ...s.nodes[id], concept } } }));
     persistPatch(id, { concept });
+  },
+
+  // Finds an existing branch tagged with this concept in the current session, or creates a new
+  // one under the root with the concept already set — skipping the classify LLM call since the
+  // syllabus extraction already gave us an authoritative concept name.
+  openConceptBranch: (name, description) => {
+    const key = name.trim().toLocaleLowerCase();
+    const existing = Object.values(get().nodes).find(n => n.concept?.trim().toLocaleLowerCase() === key);
+    if (existing) {
+      set({ activeId: existing.id });
+      return existing.id;
+    }
+    const id = uid();
+    const parentId = get().rootId;
+    const parent = get().nodes[parentId];
+    const t = Date.now();
+    const node: ChatNode = { id, parentId, title: name, excerpt: description, concept: name, messages: [], children: [], view: 'chat', createdAt: t, updatedAt: t };
+    set(s => ({ activeId: id, nodes: { ...s.nodes, [id]: node, [parentId]: { ...parent, children: [...parent.children, id], updatedAt: t } } }));
+    const sessionId = get().sessionId;
+    if (sessionId) void api.createBranchApi(sessionId, { id, parentId, title: name, excerpt: description, view: 'chat', concept: name }).catch(err => console.error(`Failed to save branch ${id}`, err));
+    return id;
   },
 }));
