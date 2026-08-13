@@ -3,6 +3,44 @@ import { generateObject } from 'ai';
 import { z } from 'zod';
 import type { ChatMessage, ChatNode } from './types';
 
+interface TopicFilterable { nodeId: string }
+
+// The `concept` field lives on the branch (ChatNode), not the card, so topic
+// lookups join a card's nodeId against the tree's nodes map.
+export function cardTopic(card: TopicFilterable, nodes: Record<string, Pick<ChatNode, 'concept'>>): string | null {
+  return nodes[card.nodeId]?.concept?.trim() || null;
+}
+
+export function listTopics<T extends TopicFilterable>(cards: T[], nodes: Record<string, Pick<ChatNode, 'concept'>>): string[] {
+  const topics = new Set<string>();
+  for (const card of cards) {
+    const topic = cardTopic(card, nodes);
+    if (topic) topics.add(topic);
+  }
+  return Array.from(topics).sort();
+}
+
+export function filterByTopics<T extends TopicFilterable>(cards: T[], nodes: Record<string, Pick<ChatNode, 'concept'>>, topics: string[]): T[] {
+  if (topics.length === 0) return cards;
+  return cards.filter(card => {
+    const topic = cardTopic(card, nodes);
+    return topic !== null && topics.includes(topic);
+  });
+}
+
+export interface ExportableCard { question: string; answer: string; box: number; dueAt: number }
+
+export function cardsToJson(cards: ExportableCard[]): string {
+  return JSON.stringify(cards.map(({ question, answer, box, dueAt }) => ({ question, answer, box, dueAt: new Date(dueAt).toISOString() })), null, 2);
+}
+
+const csvField = (value: string) => (/[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value);
+
+export function cardsToCsv(cards: ExportableCard[]): string {
+  const rows = cards.map(c => [csvField(c.question), csvField(c.answer), String(c.box), new Date(c.dueAt).toISOString()].join(','));
+  return ['question,answer,box,dueAt', ...rows].join('\n');
+}
+
 const schema = z.object({ question: z.string().min(1), answer: z.string().min(1) });
 
 export interface ReviewCardDraft { question: string; answer: string }
