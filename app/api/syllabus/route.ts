@@ -6,7 +6,10 @@ import { MAX_FILE_BYTES, MAX_SOURCE_CHARS, SYLLABUS_SYSTEM_PROMPT, normalizeConc
 
 export const maxDuration = 60;
 
-const schema = z.object({ concepts: z.array(z.object({ name: z.string(), description: z.string().optional() })) });
+// description uses .nullable() rather than .optional(): OpenAI's Structured Outputs strict mode
+// requires every property to appear in `required`, so an optional field breaks schema validation
+// against real strict-mode endpoints — nullable-but-required is the correct way to model "no value".
+export const conceptSchema = z.object({ concepts: z.array(z.object({ name: z.string(), description: z.string().nullable() })) });
 
 async function readSource(req: Request): Promise<{ text: string; sourceName?: string } | { error: string; status: number }> {
   const contentType = req.headers.get('content-type') || '';
@@ -53,7 +56,7 @@ export async function POST(req: Request) {
   try {
     const { object } = await generateObject({
       model: provider(process.env.AI_MODEL || process.env.OPENAI_MODEL || 'gpt-4o-mini'),
-      schema,
+      schema: conceptSchema,
       system: SYLLABUS_SYSTEM_PROMPT,
       prompt: text,
     });

@@ -11,7 +11,7 @@ export function truncateSource(text: string, max: number = MAX_SOURCE_CHARS): { 
   return { text: clean.slice(0, max), truncated: true };
 }
 
-export function normalizeConcepts(concepts: SyllabusConcept[]): SyllabusConcept[] {
+export function normalizeConcepts(concepts: Array<{ name: string; description?: string | null }>): SyllabusConcept[] {
   const seen = new Set<string>();
   const result: SyllabusConcept[] = [];
   for (const c of concepts) {

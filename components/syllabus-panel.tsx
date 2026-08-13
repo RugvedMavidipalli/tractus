@@ -2,6 +2,7 @@
 import {useRef,useState} from 'react';
 import {BookOpen,FileText,Loader2,Upload,X} from 'lucide-react';
 import Box from '@mui/material/Box'; import Stack from '@mui/material/Stack'; import Button from '@mui/material/Button'; import IconButton from '@mui/material/IconButton'; import Typography from '@mui/material/Typography'; import TextField from '@mui/material/TextField'; import Dialog from '@mui/material/Dialog'; import Chip from '@mui/material/Chip'; import Alert from '@mui/material/Alert'; import Card from '@mui/material/Card'; import Divider from '@mui/material/Divider';
+import {MAX_SOURCE_CHARS} from '@/lib/syllabus';
 import type {SyllabusConcept} from '@/lib/syllabus';
 
 const ACCEPT = '.pdf,.txt,.md,text/plain,application/pdf';
@@ -13,13 +14,14 @@ export function SyllabusPanel({onClose}:{onClose():void}){
   const [error,setError]=useState<string|null>(null);
   const [concepts,setConcepts]=useState<SyllabusConcept[]|null>(null);
   const [sourceName,setSourceName]=useState<string|null>(null);
+  const [truncated,setTruncated]=useState(false);
   const inputRef=useRef<HTMLInputElement>(null);
 
   const canSubmit=!loading&&(Boolean(file)||pastedText.trim().length>0);
 
   const extract=async()=>{
     if(!canSubmit)return;
-    setLoading(true);setError(null);setConcepts(null);
+    setLoading(true);setError(null);setConcepts(null);setTruncated(false);
     try{
       let res:Response;
       if(file){
@@ -35,9 +37,10 @@ export function SyllabusPanel({onClose}:{onClose():void}){
         setError(message);
         return;
       }
-      const payload=data as {concepts:SyllabusConcept[];sourceName?:string};
+      const payload=data as {concepts:SyllabusConcept[];sourceName?:string;truncated?:boolean};
       setConcepts(payload.concepts);
       setSourceName(payload.sourceName??null);
+      setTruncated(Boolean(payload.truncated));
     } catch {
       setError('Network error — could not reach the server.');
     } finally {
@@ -85,6 +88,7 @@ export function SyllabusPanel({onClose}:{onClose():void}){
               <Typography variant="subtitle1" sx={{fontWeight:700}}>{concepts.length} concept{concepts.length===1?'':'s'} found</Typography>
               {sourceName&&<Chip size="small" label={sourceName}/>}
             </Stack>
+            {truncated&&<Alert severity="warning" sx={{mb:1.5}}>This source was long, so only the first ~{Math.floor(MAX_SOURCE_CHARS/1000)}k characters were sent for extraction — concepts from later sections may be missing.</Alert>}
             {concepts.length===0&&<Typography variant="body2" color="text.secondary">No concepts could be identified in that source.</Typography>}
             <Stack spacing={1}>
               {concepts.map((c,i)=><Card key={`${c.name}-${i}`} variant="outlined" sx={{p:1.5}}>
