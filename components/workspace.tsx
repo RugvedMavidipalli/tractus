@@ -3,7 +3,7 @@ import {useEffect,useMemo,useState} from 'react';
 import {useRouter} from 'next/navigation';
 import {Brain,Check,ChevronRight,GitFork,LogOut,Pencil,Plus,Share2,Sparkles,Trash2} from 'lucide-react';
 import Box from '@mui/material/Box'; import Stack from '@mui/material/Stack'; import Button from '@mui/material/Button'; import Badge from '@mui/material/Badge'; import IconButton from '@mui/material/IconButton'; import Typography from '@mui/material/Typography'; import TextField from '@mui/material/TextField'; import Menu from '@mui/material/Menu'; import MenuItem from '@mui/material/MenuItem'; import ListItemText from '@mui/material/ListItemText'; import Tabs from '@mui/material/Tabs'; import Tab from '@mui/material/Tab'; import Chip from '@mui/material/Chip'; import Card from '@mui/material/Card'; import Drawer from '@mui/material/Drawer';
-import {useTreeStore} from '@/store/tree-store'; import {logoutApi} from '@/lib/api-client'; import {useReviewCardStore,dueCards} from '@/store/review-store'; import {ChatPanel} from './chat-panel'; import {ConceptDetail} from './concept-detail'; import {ReviewCardButton} from './review-card-button'; import {ReviewSession} from './review-session'; import {SyllabusPanel} from './syllabus-panel'; import {AiNotesPanel} from './ai-notes-panel'; import {AiSummaryPanel} from './ai-summary-panel'; import {AiQuizzesPanel} from './ai-quizzes-panel'; import {ThemeToggle} from './theme-toggle'; import type {ChatNode} from '@/lib/types'; import type {SyllabusConcept} from '@/lib/syllabus';
+import {useTreeStore} from '@/store/tree-store'; import {logoutApi} from '@/lib/api-client'; import {useReviewCardStore,dueCards} from '@/store/review-store'; import {ChatPanel} from './chat-panel'; import {ConceptDetail} from './concept-detail'; import {ReviewCardButton} from './review-card-button'; import {ReviewSession} from './review-session'; import {SyllabusPanel} from './syllabus-panel'; import {AiNotesPanel} from './ai-notes-panel'; import {AiSummaryPanel} from './ai-summary-panel'; import {AiFlashcardsPanel} from './ai-flashcards-panel'; import {AiQuizzesPanel} from './ai-quizzes-panel'; import {ThemeToggle} from './theme-toggle'; import type {ChatNode} from '@/lib/types'; import type {SyllabusConcept} from '@/lib/syllabus';
 
 type TabKey='content'|'notes'|'summary'|'flashcards'|'quizzes';
 const TABS:Array<{key:TabKey;label:string}>=[
@@ -72,7 +72,7 @@ export function Workspace(){
       case 'content':return <SyllabusPanel onSelectConcept={openConcept} onSourceChange={s=>{setSourceText(s.text);setSourceName(s.sourceName)}}/>;
       case 'notes':return <AiNotesPanel sourceText={sourceText} sourceName={sourceName}/>;
       case 'summary':return <AiSummaryPanel sourceText={sourceText}/>;
-      case 'flashcards':return <FlashcardsTab node={node} due={due.length} onStartReview={()=>setReviewSession(true)}/>;
+      case 'flashcards':return <FlashcardsTab node={node}/>;
       case 'quizzes':return <AiQuizzesPanel sourceText={sourceText}/>;
     }
   };
@@ -165,18 +165,12 @@ function BranchChip({id,onSelect}:{id:string;onSelect(id:string):void}){
   return <Chip size="small" label={n.title} onClick={()=>onSelect(id)} sx={{bgcolor:'background.default',fontWeight:500,maxWidth:160}}/>;
 }
 
-function FlashcardsTab({node,due,onStartReview}:{node:ChatNode;due:number;onStartReview():void}){
-  return <Stack spacing={2.5} sx={{maxWidth:720,mx:'auto',alignItems:'flex-start'}}>
-    <Box sx={{display:'grid',placeItems:'center',width:44,height:44,borderRadius:2.5,bgcolor:'primary.light',color:'primary.main'}}><Brain size={20}/></Box>
-    <Box>
-      <Typography variant="overline" color="primary" sx={{fontSize:'0.65rem',letterSpacing:'.1em'}}>AI Flashcards</Typography>
-      <Typography variant="h5" sx={{fontWeight:700}}>Spaced-repetition review</Typography>
-      <Typography variant="body2" color="text.secondary" sx={{mt:1}}>Turn the thread you&rsquo;re viewing in AI Tutor into a flashcard, then work through what&rsquo;s due.</Typography>
-    </Box>
-    <Card variant="outlined" sx={{p:2,width:'100%'}}>
+function FlashcardsTab({node}:{node:ChatNode}){
+  return <Stack sx={{height:'100%',minHeight:0,gap:2}}>
+    <Card variant="outlined" sx={{p:2,flexShrink:0}}>
       <Typography variant="body2" sx={{fontWeight:700,mb:1}}>Current thread: {node.title}</Typography>
       <ReviewCardButton node={node}/>
     </Card>
-    <Button variant="contained" startIcon={<Brain size={16}/>} disabled={due===0} onClick={onStartReview}>{due>0?`Review ${due} due card${due===1?'':'s'}`:'Nothing due right now'}</Button>
+    <Box sx={{flex:1,minHeight:0}}><AiFlashcardsPanel/></Box>
   </Stack>;
 }
