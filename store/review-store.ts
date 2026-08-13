@@ -15,6 +15,7 @@ export interface ReviewCard {
   box: number;
   dueAt: number;
   lastReviewedAt?: number;
+  favorite?: boolean;
 }
 
 interface ReviewCardState {
@@ -23,6 +24,9 @@ interface ReviewCardState {
   setHydrated(v: boolean): void;
   addCard(nodeId: string, draft: { question: string; answer: string }): string;
   rate(cardId: string, rating: Rating): void;
+  toggleFavorite(cardId: string): void;
+  updateCard(cardId: string, patch: { question: string; answer: string }): void;
+  deleteCard(cardId: string): void;
 }
 
 const uid = () => crypto.randomUUID();
@@ -43,6 +47,21 @@ export const useReviewCardStore = create<ReviewCardState>()(persist((set) => ({
     if (!card) return s;
     const next = nextReviewState({ box: card.box }, rating);
     return { cards: { ...s.cards, [cardId]: { ...card, box: next.box, dueAt: next.dueAt, lastReviewedAt: Date.now() } } };
+  }),
+  toggleFavorite: (cardId) => set(s => {
+    const card = s.cards[cardId];
+    if (!card) return s;
+    return { cards: { ...s.cards, [cardId]: { ...card, favorite: !card.favorite } } };
+  }),
+  updateCard: (cardId, patch) => set(s => {
+    const card = s.cards[cardId];
+    if (!card) return s;
+    return { cards: { ...s.cards, [cardId]: { ...card, question: patch.question, answer: patch.answer } } };
+  }),
+  deleteCard: (cardId) => set(s => {
+    const cards = { ...s.cards };
+    delete cards[cardId];
+    return { cards };
   }),
 }), { name: 'tractus-review-cards-v1', version: 1, storage: createJSONStorage(() => localStorage), partialize: ({ cards }) => ({ cards }), onRehydrateStorage: () => state => state?.setHydrated(true) }));
 
