@@ -1,13 +1,13 @@
 'use client';
 import {useRef,useState} from 'react';
-import {BookOpen,FileText,Loader2,Upload,X} from 'lucide-react';
-import Box from '@mui/material/Box'; import Stack from '@mui/material/Stack'; import Button from '@mui/material/Button'; import IconButton from '@mui/material/IconButton'; import Typography from '@mui/material/Typography'; import TextField from '@mui/material/TextField'; import Dialog from '@mui/material/Dialog'; import Chip from '@mui/material/Chip'; import Alert from '@mui/material/Alert'; import Card from '@mui/material/Card'; import Divider from '@mui/material/Divider';
+import {BookOpen,ChevronRight,FileText,Loader2,Upload,X} from 'lucide-react';
+import Box from '@mui/material/Box'; import Stack from '@mui/material/Stack'; import Button from '@mui/material/Button'; import IconButton from '@mui/material/IconButton'; import Typography from '@mui/material/Typography'; import TextField from '@mui/material/TextField'; import Dialog from '@mui/material/Dialog'; import Chip from '@mui/material/Chip'; import Alert from '@mui/material/Alert'; import Card from '@mui/material/Card'; import CardActionArea from '@mui/material/CardActionArea'; import Divider from '@mui/material/Divider';
 import {MAX_SOURCE_CHARS} from '@/lib/syllabus';
 import type {SyllabusConcept} from '@/lib/syllabus';
 
 const ACCEPT = '.pdf,.txt,.md,text/plain,application/pdf';
 
-export function SyllabusPanel({onClose}:{onClose():void}){
+export function SyllabusPanel({onClose,onSelectConcept}:{onClose():void;onSelectConcept(concept:SyllabusConcept):void}){
   const [pastedText,setPastedText]=useState('');
   const [file,setFile]=useState<File|null>(null);
   const [loading,setLoading]=useState(false);
@@ -91,9 +91,14 @@ export function SyllabusPanel({onClose}:{onClose():void}){
             {truncated&&<Alert severity="warning" sx={{mb:1.5}}>This source was long, so only the first ~{Math.floor(MAX_SOURCE_CHARS/1000)}k characters were sent for extraction — concepts from later sections may be missing.</Alert>}
             {concepts.length===0&&<Typography variant="body2" color="text.secondary">No concepts could be identified in that source.</Typography>}
             <Stack spacing={1}>
-              {concepts.map((c,i)=><Card key={`${c.name}-${i}`} variant="outlined" sx={{p:1.5}}>
-                <Typography variant="body2" sx={{fontWeight:700}}>{c.name}</Typography>
-                {c.description&&<Typography variant="caption" color="text.secondary">{c.description}</Typography>}
+              {concepts.map((c,i)=><Card key={`${c.name}-${i}`} variant="outlined">
+                <CardActionArea onClick={()=>onSelectConcept(c)} sx={{p:1.5,display:'flex',alignItems:'center',justifyContent:'space-between',gap:1}}>
+                  <Box sx={{minWidth:0}}>
+                    <Typography variant="body2" sx={{fontWeight:700}}>{c.name}</Typography>
+                    {c.description&&<Typography variant="caption" color="text.secondary">{c.description}</Typography>}
+                  </Box>
+                  <ChevronRight size={16} style={{flexShrink:0,opacity:.5}}/>
+                </CardActionArea>
               </Card>)}
             </Stack>
           </Box>}

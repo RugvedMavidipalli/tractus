@@ -3,7 +3,7 @@ import {useEffect,useMemo,useState} from 'react';
 import {useRouter} from 'next/navigation';
 import {Brain,BookOpen,ChevronRight,GitFork,LogOut,Maximize2,PanelRightClose,Plus,RotateCcw,Trash2,X} from 'lucide-react';
 import Box from '@mui/material/Box'; import Stack from '@mui/material/Stack'; import Button from '@mui/material/Button'; import Badge from '@mui/material/Badge'; import IconButton from '@mui/material/IconButton'; import Typography from '@mui/material/Typography'; import Breadcrumbs from '@mui/material/Breadcrumbs'; import Link from '@mui/material/Link'; import List from '@mui/material/List'; import ListItemButton from '@mui/material/ListItemButton'; import Drawer from '@mui/material/Drawer'; import Select from '@mui/material/Select'; import MenuItem from '@mui/material/MenuItem';
-import {useTreeStore} from '@/store/tree-store'; import {logoutApi} from '@/lib/api-client'; import {useReviewCardStore,dueCards} from '@/store/review-store'; import {ChatPanel} from './chat-panel'; import {ReviewCardButton} from './review-card-button'; import {ReviewSession} from './review-session'; import {SyllabusPanel} from './syllabus-panel'; import {ThemeToggle} from './theme-toggle'; import type {ChatNode} from '@/lib/types';
+import {useTreeStore} from '@/store/tree-store'; import {logoutApi} from '@/lib/api-client'; import {useReviewCardStore,dueCards} from '@/store/review-store'; import {ChatPanel} from './chat-panel'; import {ConceptDetail} from './concept-detail'; import {ReviewCardButton} from './review-card-button'; import {ReviewSession} from './review-session'; import {SyllabusPanel} from './syllabus-panel'; import {ThemeToggle} from './theme-toggle'; import type {ChatNode} from '@/lib/types'; import type {SyllabusConcept} from '@/lib/syllabus';
 
 interface Crumb{id:string;title:string}
 function chainOf(node:ChatNode|undefined,nodes:Record<string,ChatNode>):Crumb[]{const chain:Crumb[]=[];let n=node;while(n){chain.unshift({id:n.id,title:n.title});n=n.parentId?nodes[n.parentId]:undefined}return chain}
@@ -17,6 +17,7 @@ export function Workspace(){
   const [inspector,setInspector]=useState(true);
   const [mainId,setMainId]=useState(store.activeId);
   const [panelId,setPanelId]=useState<string|null>(null);
+  const [conceptId,setConceptId]=useState<string|null>(null);
   const [reviewSession,setReviewSession]=useState(false);
   const [syncedHydration,setSyncedHydration]=useState(false);
   useEffect(()=>{void useTreeStore.getState().init();useReviewCardStore.persist.rehydrate()},[]);
@@ -33,11 +34,17 @@ export function Workspace(){
 
   const node=store.nodes[mainId]||store.nodes[store.rootId];
   const panelNode=panelId?store.nodes[panelId]:null;
+  const conceptNode=conceptId?store.nodes[conceptId]:null;
   const crumbs=useMemo(()=>chainOf(node,store.nodes),[node,store.nodes]);
   const panelCrumbs=useMemo(()=>panelNode?chainOf(panelNode,store.nodes):[],[panelNode,store.nodes]);
 
-  const goTo=(id:string)=>{store.setActive(id);setMainId(id);setPanelId(null)};
+  const goTo=(id:string)=>{store.setActive(id);setMainId(id);setPanelId(null);setConceptId(null)};
   const dismissPanel=()=>{setPanelId(null);store.setActive(mainId)};
+  const openConcept=(concept:SyllabusConcept)=>{
+    const id=store.openConceptBranch(concept.name,concept.description);
+    setSyllabus(false);
+    setConceptId(id);
+  };
 
   if(!node)return null;
 
@@ -90,7 +97,8 @@ export function Workspace(){
       </Box>
     </Box>
     {reviewSession&&<ReviewSession cards={due} onRate={rateReviewCard} onClose={()=>setReviewSession(false)}/>}
-    {syllabus&&<SyllabusPanel onClose={()=>setSyllabus(false)}/>}
+    {syllabus&&<SyllabusPanel onClose={()=>setSyllabus(false)} onSelectConcept={openConcept}/>}
+    {conceptNode&&<ConceptDetail key={conceptNode.id} node={conceptNode} onClose={()=>setConceptId(null)} onBranch={id=>{setConceptId(null);goTo(id)}}/>}
   </Box>;
 }
 
