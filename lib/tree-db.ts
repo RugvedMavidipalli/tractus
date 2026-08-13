@@ -2,10 +2,6 @@ import { prisma } from '@/lib/db';
 import type { Branch } from '@/lib/generated/prisma/client';
 import type { ChatNode, ChatTree, DynamicView } from '@/lib/types';
 
-const EXTRA_KEYS = ['position', 'blocks', 'tags', 'favorite', 'pinned', 'links', 'sources', 'highlights', 'journalDate', 'inbox'] as const;
-type ExtraKey = (typeof EXTRA_KEYS)[number];
-type ExtraFields = Pick<ChatNode, ExtraKey>;
-
 const DEFAULT_ROOT_TITLE = 'New thread';
 
 function parseJson<T>(text: string, fallback: T): T {
@@ -17,7 +13,6 @@ function parseJson<T>(text: string, fallback: T): T {
 }
 
 function branchToNode(branch: Branch): ChatNode {
-  const extra = parseJson<Partial<ExtraFields>>(branch.extra, {});
   return {
     id: branch.id,
     parentId: branch.parentId,
@@ -29,7 +24,6 @@ function branchToNode(branch: Branch): ChatNode {
     children: [],
     createdAt: branch.createdAt.getTime(),
     updatedAt: branch.updatedAt.getTime(),
-    ...extra,
   };
 }
 
@@ -38,7 +32,7 @@ export async function createSessionWithRoot(userId: string, title: string): Prom
     data: {
       userId,
       title,
-      branches: { create: { title: DEFAULT_ROOT_TITLE, view: 'chat', messages: '[]', extra: '{}' } },
+      branches: { create: { title: DEFAULT_ROOT_TITLE, view: 'chat', messages: '[]' } },
     },
   });
   return { id: session.id, title: session.title };
@@ -79,27 +73,10 @@ export interface BranchInput {
   view?: DynamicView;
   concept?: string | null;
   messages?: ChatNode['messages'];
-  position?: ChatNode['position'];
-  blocks?: ChatNode['blocks'];
-  tags?: ChatNode['tags'];
-  favorite?: ChatNode['favorite'];
-  pinned?: ChatNode['pinned'];
-  links?: ChatNode['links'];
-  sources?: ChatNode['sources'];
-  highlights?: ChatNode['highlights'];
-  journalDate?: ChatNode['journalDate'];
-  inbox?: ChatNode['inbox'];
-}
-
-function splitInput(input: BranchInput) {
-  const { title, excerpt, view, concept, messages, ...rest } = input;
-  const extraPatch: Partial<ExtraFields> = {};
-  for (const key of EXTRA_KEYS) if (key in rest) (extraPatch as Record<ExtraKey, unknown>)[key] = rest[key];
-  return { title, excerpt, view, concept, messages, extraPatch };
 }
 
 export async function createBranch(sessionId: string, id: string, parentId: string, input: BranchInput): Promise<ChatNode> {
-  const { title, excerpt, view, concept, messages, extraPatch } = splitInput(input);
+  const { title, excerpt, view, concept, messages } = input;
   const [created] = await prisma.$transaction([
     prisma.branch.create({
       data: {
@@ -111,7 +88,6 @@ export async function createBranch(sessionId: string, id: string, parentId: stri
         view: view ?? 'chat',
         concept: concept ?? undefined,
         messages: JSON.stringify(messages ?? []),
-        extra: JSON.stringify(extraPatch),
       },
     }),
     prisma.session.update({ where: { id: sessionId }, data: { updatedAt: new Date() } }),
@@ -120,9 +96,8 @@ export async function createBranch(sessionId: string, id: string, parentId: stri
 }
 
 export async function updateBranch(branchId: string, input: BranchInput): Promise<ChatNode> {
-  const { title, excerpt, view, concept, messages, extraPatch } = splitInput(input);
+  const { title, excerpt, view, concept, messages } = input;
   const existing = await prisma.branch.findUniqueOrThrow({ where: { id: branchId } });
-  const mergedExtra = { ...parseJson<Partial<ExtraFields>>(existing.extra, {}), ...extraPatch };
   const [updated] = await prisma.$transaction([
     prisma.branch.update({
       where: { id: branchId },
@@ -132,7 +107,6 @@ export async function updateBranch(branchId: string, input: BranchInput): Promis
         ...(view !== undefined ? { view } : {}),
         ...(concept !== undefined ? { concept } : {}),
         ...(messages !== undefined ? { messages: JSON.stringify(messages) } : {}),
-        extra: JSON.stringify(mergedExtra),
       },
     }),
     prisma.session.update({ where: { id: existing.sessionId }, data: { updatedAt: new Date() } }),

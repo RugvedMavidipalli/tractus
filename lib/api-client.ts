@@ -4,7 +4,7 @@ import type { ChatNode, ChatTree } from '@/lib/types';
 export interface SessionSummary { id: string; title: string; createdAt: number; updatedAt: number }
 export interface SessionTree extends ChatTree { id: string; title: string }
 export type BranchPatch = Partial<Omit<ChatNode, 'id' | 'parentId' | 'children'>>;
-export interface NewBranchInput { id: string; parentId: string; title?: string; excerpt?: string; view?: ChatNode['view']; position?: ChatNode['position'] }
+export interface NewBranchInput { id: string; parentId: string; title?: string; excerpt?: string; view?: ChatNode['view'] }
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, { ...init, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) } });

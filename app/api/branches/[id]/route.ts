@@ -3,9 +3,6 @@ import { getUserIdFromRequest } from '@/lib/auth/dal';
 import { deleteBranchSubtree, findOwnedBranch, updateBranch } from '@/lib/tree-db';
 
 const messageSchema = z.object({ id: z.string(), role: z.enum(['user', 'assistant']), content: z.string(), createdAt: z.number() });
-const sourceSchema = z.object({ url: z.string().optional(), title: z.string().optional(), author: z.string().optional(), capturedAt: z.number().optional() });
-const highlightSchema = z.object({ id: z.string(), text: z.string(), sourceUrl: z.string().optional(), createdAt: z.number() });
-const blockSchema = z.object({ id: z.string(), type: z.enum(['paragraph', 'heading', 'checklist', 'code', 'quote']), content: z.string(), checked: z.boolean().optional() });
 
 const patchSchema = z.object({
   title: z.string().trim().min(1).max(200).optional(),
@@ -13,16 +10,6 @@ const patchSchema = z.object({
   view: z.enum(['chat', 'glossary', 'code', 'timeline']).optional(),
   concept: z.string().nullable().optional(),
   messages: z.array(messageSchema).optional(),
-  position: z.object({ x: z.number(), y: z.number() }).optional(),
-  blocks: z.array(blockSchema).optional(),
-  tags: z.array(z.string()).optional(),
-  favorite: z.boolean().optional(),
-  pinned: z.boolean().optional(),
-  links: z.array(z.string()).optional(),
-  sources: z.array(sourceSchema).optional(),
-  highlights: z.array(highlightSchema).optional(),
-  journalDate: z.string().optional(),
-  inbox: z.boolean().optional(),
 });
 
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
